@@ -48,7 +48,11 @@ CHAIN = {"/d/": ("Root D", "root text</p><div><span>Author</span><span>Jane Doe<
          "/out/y": ("Out", "outside the prefix", ""),
          "/s/": ("Root S", "sitemap root", ""),
          "/s/one": ("S one", "sitemap page one", ""),
-         "/s/two": ("S two", "sitemap page two", "")}
+         "/s/two": ("S two", "sitemap page two", ""),
+         # Read the Docs style: the version sitemap lists only the version root
+         "/r/": ("Root R", "version root", '<a href="/r/install">install</a> <a href="/r/api">api</a>'),
+         "/r/install": ("R install", "install page", ""),
+         "/r/api": ("R api", "api page", "")}
 
 
 class H(BaseHTTPRequestHandler):
@@ -77,6 +81,9 @@ class H(BaseHTTPRequestHandler):
         if path == "/sitemap.xml":
             return self.send(200, "<?xml version=\"1.0\"?><urlset><url><loc>%s/s/one</loc><lastmod>2026-08-15</lastmod>"
                              "</url><url><loc>%s/s/two</loc></url></urlset>" % (base, base), "application/xml")
+        if path == "/r/sitemap.xml":
+            return self.send(200, "<?xml version=\"1.0\"?><urlset><url><loc>%s/r/</loc></url></urlset>" % base,
+                             "application/xml")
         if path == "/a/llms.txt":
             items = "\n".join("- [Page %d](%s/a/p%d.md): part %d" % (i, base, i, i) for i in range(1, N + 1))
             return self.send(200, "# Doc A\n\n## Pages\n\n%s\n- [Limit](/a/limit.md)\n- [Broken](/a/broken.md)\n"
@@ -223,6 +230,13 @@ class DocsFetchTest(unittest.TestCase):
         self.assertEqual((rc, idx["/m/page"]["source"]), (0, "accept-md"))
         rc, _, _, _, _ = self.run_main("v", ["--url", self.base + "/empty/"])
         self.assertEqual(rc, 2)
+
+    def test_sitemap_with_only_the_start_page_falls_back_to_links(self):
+        """Read the Docs sitemaps list just /en/latest/: that is not an index, follow the links."""
+        rc, lines, idx, _, _ = self.run_main("r", ["--url", self.base + "/r/"])
+        oks = sorted(u for u, i in idx.items() if i["status"] == "ok")
+        self.assertEqual((rc, oks), (0, ["/r/", "/r/api", "/r/install"]))
+        self.assertTrue(any("only the start page" in x for x in lines), lines)
 
     def test_repo_mode(self):
         api0, raw0 = df.GITHUB_API, df.GITHUB_RAW

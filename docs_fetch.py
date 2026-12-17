@@ -52,6 +52,8 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
+__version__ = "0.1.0"
+
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/129.0.0.0 Safari/537.36")
 ROBOTS_AGENT = "docs_fetch"             # only the "*" rules apply to us
@@ -592,6 +594,10 @@ def discover(b, seed, prefix, log):
     pairs = _sitemap_urls(b, sources)
     inside = [(u, m) for u, m in pairs if _is_page(u) and _in_scope(u, scope)]
     log.append("sitemap (%d URLs, %d under prefix)" % (len(pairs), len(inside)))
+    if inside and {_key(u) for u, _ in inside} <= {_key(seed)}:
+        # Read the Docs lists only /en/latest/ in the version sitemap: not an index, crawl instead
+        log.append("sitemap lists only the start page, following links instead")
+        return [], meta
     if inside:
         meta["index"] = "sitemap.xml"
         meta["sitemap_lastmod"] = {_key(u): m for u, m in inside if m}
@@ -847,9 +853,14 @@ def main(argv=None, fetcher_class=Fetcher):
     return 1 if failed else 0
 
 
-if __name__ == "__main__":
+def cli():
+    """Console-script entry point (`docs-fetch`): UTF-8 stdout, then main()'s exit code."""
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
     sys.exit(main())
+
+
+if __name__ == "__main__":
+    cli()

@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+docs_fetch/
+.docs/
