@@ -11,12 +11,14 @@ One Python file, standard library only, Python 3.8+.
 
 ## Install
 
-From a clone of this repository:
+Straight from GitHub, no clone needed:
 
 ```sh
-pip install .
+pip install git+https://github.com/Marcello00921/agent-docs-fetch.git
 docs-fetch --help
 ```
+
+From a clone of this repository: `pip install .`
 
 Or install nothing: copy `docs_fetch.py` anywhere and run `python docs_fetch.py ...`.
 

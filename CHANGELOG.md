@@ -6,6 +6,9 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- README: one-line install straight from GitHub (`pip install git+https://...`), no clone needed.
+
 ## [0.1.0] - 2026-12-17
 
 First packaged release.
