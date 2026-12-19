@@ -823,7 +823,7 @@ def split_parts(dest, all_md, tokens):
         groups.append(cur)
     total, made, contents = len(groups), [], []
     width = max(3, len(str(total)))
-    src = header.strip()[:120]
+    src = header.strip().removeprefix("<!--").removesuffix("-->").strip()[:120]
     for g, grp in enumerate(groups, 1):
         name = "all-%0*d.md" % (width, g)
         body = "".join(p[2] for p in grp)

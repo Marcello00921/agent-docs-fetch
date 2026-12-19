@@ -120,6 +120,13 @@ Measured on 19 Dec 2026 with the 286-page docs.python.org snapshot (`--url https
 wrote 14 parts, the largest ~149 k tokens, in under a second, and the parts joined back give `all.md`
 byte for byte (page headers aside).
 
+For Claude Code, a part can also be sized for one Read call: Read stops at a per-call limit
+("File content (28375 tokens) exceeds maximum allowed tokens (25000)", see
+[anthropics/claude-code#4002](https://github.com/anthropics/claude-code/issues/4002)), so
+`--split-tokens 20000` aims for parts the agent can read in one call, and `parts/contents.md` tells
+it which one to open (the docs.python.org snapshot gives 116 parts, the largest ~20 k by the estimate
+below; if Read still refuses a part of code-heavy docs, go lower).
+
 Tokens are estimated as characters / 4, which is close for English prose. Code, tables and
 non-English text use more tokens per character, so leave a margin: ask for 150000 when the
 window is 200 k.

@@ -385,8 +385,9 @@ class SplitTest(unittest.TestCase):
         joined = "".join(texts)
         for i in range(30):
             self.assertEqual(joined.count("line 39 of page %d\n" % i), 1, i)
-        # a page that fits is never cut between two parts
+        # a page that fits is never cut between two parts; one HTML comment per part header
         for t in texts:
+            self.assertEqual(t.split("\n", 1)[0].count("<!--"), 1, t[:200])
             self.assertEqual(t.count("\n# ["), t.count("line 39 of page"))
         with open(os.path.join(self.tmp, "parts", "contents.md"), encoding="utf-8") as f:
             contents = f.read()
