@@ -52,7 +52,15 @@ CHAIN = {"/d/": ("Root D", "root text</p><div><span>Author</span><span>Jane Doe<
          # Read the Docs style: the version sitemap lists only the version root
          "/r/": ("Root R", "version root", '<a href="/r/install">install</a> <a href="/r/api">api</a>'),
          "/r/install": ("R install", "install page", ""),
-         "/r/api": ("R api", "api page", "")}
+         "/r/api": ("R api", "api page", ""),
+         # minified HTML5 (Docusaurus and others): attribute values without quotes
+         "/u/": ("Root U", "unquoted root", "<a class=nav href=/u/one>one</a> <a href=two>two</a>"),
+         "/u/one": ("U one", "unquoted page one", ""),
+         "/u/two": ("U two", "unquoted page two", ""),
+         # a site under a base path (playwright.dev/python/): the sitemap lives at /k/sitemap.xml,
+         # neither at the origin root nor at the /k/docs/ prefix
+         "/k/docs/a": ("K a", "base-path page a", ""),
+         "/k/docs/b": ("K b", "base-path page b", "")}
 
 
 class H(BaseHTTPRequestHandler):
@@ -84,6 +92,10 @@ class H(BaseHTTPRequestHandler):
         if path == "/r/sitemap.xml":
             return self.send(200, "<?xml version=\"1.0\"?><urlset><url><loc>%s/r/</loc></url></urlset>" % base,
                              "application/xml")
+        if path == "/k/sitemap.xml":
+            return self.send(200, "<?xml version=\"1.0\"?><urlset><url><loc>%s/k/docs/a</loc></url>"
+                             "<url><loc>%s/k/docs/b</loc></url><url><loc>%s/k/blog/x</loc></url></urlset>"
+                             % (base, base, base), "application/xml")
         if path == "/a/llms.txt":
             items = "\n".join("- [Page %d](%s/a/p%d.md): part %d" % (i, base, i, i) for i in range(1, N + 1))
             return self.send(200, "# Doc A\n\n## Pages\n\n%s\n- [Limit](/a/limit.md)\n- [Broken](/a/broken.md)\n"
@@ -237,6 +249,23 @@ class DocsFetchTest(unittest.TestCase):
         oks = sorted(u for u, i in idx.items() if i["status"] == "ok")
         self.assertEqual((rc, oks), (0, ["/r/", "/r/api", "/r/install"]))
         self.assertTrue(any("only the start page" in x for x in lines), lines)
+
+    def test_unquoted_hrefs_are_followed(self):
+        """Minified HTML5 drops the quotes (`<a href=/python/docs/x>`); the crawl used to stop at page 1."""
+        self.assertEqual(df._html_links('<a class=x href=/a>1</a> <a href="b">2</a> <a href=\'c\'>3</a> '
+                                        '<a href=#top>4</a> <a\nhref = d?q=1>5</a>', "http://h/s/"),
+                         ["http://h/a", "http://h/s/b", "http://h/s/c", "http://h/s/d?q=1"])
+        rc, _, idx, _, _ = self.run_main("u", ["--url", self.base + "/u/", "--depth", "1"])
+        oks = sorted(u for u, i in idx.items() if i["status"] == "ok")
+        self.assertEqual((rc, oks), (0, ["/u/", "/u/one", "/u/two"]))
+
+    def test_sitemap_in_a_parent_directory(self):
+        """A site served under a base path keeps its sitemap at <base>/sitemap.xml."""
+        rc, lines, idx, _, _ = self.run_main("k", ["--url", self.base + "/k/docs/a"])
+        oks = sorted(u for u, i in idx.items() if i["status"] == "ok")
+        self.assertEqual((rc, oks), (0, ["/k/docs/a", "/k/docs/b"]))
+        self.assertEqual(STATE["hits"]["/k/blog/x"], 0)
+        self.assertTrue(any(x.strip().startswith("discovery: sitemap") for x in lines), lines)
 
     def test_repo_mode(self):
         api0, raw0 = df.GITHUB_API, df.GITHUB_RAW

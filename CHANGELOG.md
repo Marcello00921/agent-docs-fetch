@@ -4,7 +4,15 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-19
+
+### Fixed
+- Links written without quotes (`<a href=/docs/x>`, valid HTML5 that minifiers such as Docusaurus emit)
+  are now followed. Before, the crawl found no link on those pages and stopped at the start page
+  (playwright.dev/python/docs/intro: 0 doc links found, now 45).
+- The sitemap is also looked up in every parent directory of the start URL, so a site served under a
+  base path (playwright.dev/python/ keeps it at /python/sitemap.xml) is read from its index:
+  `--url https://playwright.dev/python/docs/intro` went from 1 page to 184.
 
 ### Changed
 - README: one-line install straight from GitHub (`pip install git+https://...`), no clone needed.

@@ -52,7 +52,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/129.0.0.0 Safari/537.36")
@@ -476,8 +476,13 @@ def _join(base, h):
         return None
 
 
+_HREF = re.compile(r"<a\b[^>]*?\bhref\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'<>`]+))", re.I)
+
+
 def _html_links(raw, base):
-    return _resolve(re.findall(r"<a\b[^>]*?\bhref\s*=\s*[\"']([^\"']+)[\"']", raw, re.I), base)
+    """Links of every <a href>. Minified HTML5 (Docusaurus, e.g. playwright.dev) writes `href=/docs/x`
+    with no quotes; a quotes-only pattern found no link there and the crawl stopped at the first page."""
+    return _resolve([q or s or u for q, s, u in _HREF.findall(raw)], base)
 
 
 def _resolve(hrefs, base):
@@ -588,9 +593,10 @@ def discover(b, seed, prefix, log):
                 meta["index"] = urllib.parse.urlsplit(u).path
                 return inside, meta
             break                          # an llms.txt that does not cover the prefix: skip llms-full
+    # every parent directory too: a site under a base path (playwright.dev/python/) keeps its sitemap at
+    # <base>/sitemap.xml, which neither the origin root nor the prefix finds
     sources = b.sitemaps_from_robots(origin) + [origin + "/sitemap.xml"]
-    if prefix != "/":
-        sources.append(origin + prefix + "sitemap.xml")
+    sources += [origin + d + "sitemap.xml" for d in _ancestors(prefix) + dirs if d != "/"]
     pairs = _sitemap_urls(b, sources)
     inside = [(u, m) for u, m in pairs if _is_page(u) and _in_scope(u, scope)]
     log.append("sitemap (%d URLs, %d under prefix)" % (len(pairs), len(inside)))
