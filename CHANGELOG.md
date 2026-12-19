@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-19
+
+### Added
+- `--split-tokens N` also writes `parts/all-001.md`, `all-002.md`, ... of at most ~N tokens each
+  (estimated as characters / 4) and `parts/contents.md`, for docs that do not fit in one context
+  window. Pages stay whole when they fit; a larger page is cut at line breaks and marked
+  "(continued)". The docs.python.org snapshot (286 pages, ~1.8 M tokens) splits into 14 parts of at
+  most ~149 k tokens with `--split-tokens 150000`.
+- `--split-only FOLDER` splits an existing `all.md` without downloading again.
+
 ## [0.1.1] - 2026-12-19
 
 ### Fixed

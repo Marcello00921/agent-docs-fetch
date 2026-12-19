@@ -36,6 +36,12 @@ docs-fetch --repo pallets/click
 
 # your own list of URLs, following links one hop
 docs-fetch --list urls.txt --depth 1
+
+# docs too big for one context window: also write parts of at most ~150k tokens each
+docs-fetch --url https://docs.python.org/3/library/asyncio-task.html --split-tokens 150000
+
+# split a snapshot you already have, without downloading again
+docs-fetch --split-only docs_fetch/docs.python.org_2026-12-19 --split-tokens 150000
 ```
 
 Output goes to `./docs_fetch/<domain>_<YYYY-MM-DD>/` (or `--out <folder>`):
@@ -45,6 +51,7 @@ Output goes to `./docs_fetch/<domain>_<YYYY-MM-DD>/` (or `--out <folder>`):
 | `all.md` | every page, each with a header: title, URL, date, size |
 | `pages/` | one `.md` per page |
 | `index.json` | per page: url, title, chars, date, status, HTTP code, source, attempts, error |
+| `parts/` | only with `--split-tokens N`: `all-001.md`, `all-002.md`, ... of at most ~N tokens each, and `contents.md` (which pages are in which part) |
 | `llms.txt` / `sitemap_urls.txt` | the index that was used |
 
 The last line printed is always `N pages, M failed (which), X chars, T seconds`.
@@ -95,6 +102,27 @@ session. Name the path, so the agent reads only what it needs:
 - Library docs: `.docs/uv/all.md` (one file, every page with its URL). Grep or Read it before
   fetching pages from the web.
 ```
+
+## When all.md does not fit in a context window
+
+A large site does not fit in one window: the Python standard library docs come out as one
+`all.md` of 7.3 M characters, about 1.8 M tokens. `--split-tokens N` also writes `parts/`:
+
+- each `all-NNN.md` has at most ~N tokens, so you can upload one part to a chat, or hand one part
+  to an agent with a smaller window;
+- a page stays whole when it fits in a part; a page larger than a part is cut at line breaks
+  and the next slice starts with `# [n] <title> (continued)`;
+- `parts/contents.md` lists the page titles in each part, so an agent reads the index first and
+  opens only the part it needs;
+- `all.md` is still written, unchanged, and parts left over from an earlier run are removed.
+
+Measured on 19 Dec 2026 with the 286-page docs.python.org snapshot (`--url https://docs.python.org/3/library/asyncio-task.html`, links 2 hops under `/3/library/`): `--split-only ... --split-tokens 150000`
+wrote 14 parts, the largest ~149 k tokens, in under a second, and the parts joined back give `all.md`
+byte for byte (page headers aside).
+
+Tokens are estimated as characters / 4, which is close for English prose. Code, tables and
+non-English text use more tokens per character, so leave a margin: ask for 150000 when the
+window is 200 k.
 
 ## How it finds the pages
 
@@ -147,7 +175,8 @@ python -m pytest -q
 The suite runs against a local fake HTTP server, with no network, in about 8 seconds. It covers
 `llms.txt`, prefix scoping, parallelism (peak connections and wall time), 429 retry, 500 and 404,
 exit codes and the summary line, front matter, HTML cleanup, crawl depth, `robots.txt`, sitemap
-`lastmod`, the start-page-only sitemap, `Accept: text/markdown`, repo mode and usage errors.
+`lastmod`, the start-page-only sitemap, `Accept: text/markdown`, repo mode, `--split-tokens`
+(every part within the limit, no text lost, stale parts removed) and usage errors.
 Negative controls turn off retry, parallelism and `robots.txt` and confirm the same checks catch
 it. CI runs it on Linux, Windows and macOS.
 

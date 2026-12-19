@@ -21,6 +21,8 @@ Usage:
   python docs_fetch.py --url https://example.com/docs/en/overview --prefix /docs/en/
   python docs_fetch.py --list urls.txt [--depth 1]
   python docs_fetch.py --repo owner/name
+  python docs_fetch.py --url ... --split-tokens 150000     # also parts/all-001.md ... of ~150k tokens
+  python docs_fetch.py --split-only <folder> --split-tokens 150000
 
 Output: ./docs_fetch/<domain>_<YYYY-MM-DD>/ (or --out) with pages/, index.json (url, title, chars,
 date, status...), all.md (every page, with a header per page) and, last, the line
@@ -52,11 +54,14 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/129.0.0.0 Safari/537.36")
 ROBOTS_AGENT = "docs_fetch"             # only the "*" rules apply to us
+CHARS_PER_TOKEN = 4                     # rough for English prose; code and non-English text use more tokens
+PART_HEAD_ROOM = 250                    # chars kept free for the "<!-- part i/N ... -->" line
+MIN_SPLIT_TOKENS = 200
 ACCEPT_PAGE = "text/markdown, text/plain;q=0.9, text/html;q=0.8, */*;q=0.5"
 GITHUB_API = "https://api.github.com"
 GITHUB_RAW = "https://raw.githubusercontent.com"
@@ -763,12 +768,99 @@ def write(dest, results, meta, header):
     return index
 
 
+PAGE_HEAD = re.compile(r"\n\n# \[(\d+)/(\d+)\] ([^\n]*)\n")
+
+
+def _pages_of(all_md):
+    """all.md -> (header, [(number, title, text)]), cut at the "# [i/N] title" line of each page."""
+    heads = list(PAGE_HEAD.finditer(all_md))
+    if not heads:
+        return all_md, []
+    pages = []
+    for k, m in enumerate(heads):
+        end = heads[k + 1].start() if k + 1 < len(heads) else len(all_md)
+        pages.append((int(m.group(1)), m.group(3), all_md[m.start():end]))
+    return all_md[:heads[0].start()], pages
+
+
+def _cut_lines(text, size):
+    """Slices of at most `size` chars, cut after a line break when there is one in the slice."""
+    out = []
+    while len(text) > size:
+        cut = text.rfind("\n", 0, size) + 1 or size
+        out.append(text[:cut])
+        text = text[cut:]
+    return out + ([text] if text else [])
+
+
+def split_parts(dest, all_md, tokens):
+    """Write parts/all-001.md ... with at most `tokens` estimated tokens each (CHARS_PER_TOKEN chars per
+    token), plus parts/contents.md (which pages are in which part). A page stays whole when it fits in
+    a part; a page larger than a part is cut at line breaks and marked "(continued)".
+    Returns [(file name, first page, last page, chars)]."""
+    folder = os.path.join(dest, "parts")
+    os.makedirs(folder, exist_ok=True)
+    for old in os.listdir(folder):
+        if re.fullmatch(r"all-\d{3,}\.md|contents\.md", old):
+            os.remove(os.path.join(folder, old))
+    header, pages = _pages_of(all_md)
+    room = tokens * CHARS_PER_TOKEN - PART_HEAD_ROOM
+    pieces = []                      # (page number, title, text)
+    for n, title, text in pages:
+        if len(text) <= room:
+            pieces.append((n, title, text))
+            continue
+        for k, s in enumerate(_cut_lines(text, room - 120)):
+            pieces.append((n, title, s if k == 0 else "\n\n# [%d] %s (continued)\n\n%s" % (n, title[:60], s)))
+    groups, cur, size = [], [], 0
+    for p in pieces:
+        if cur and size + len(p[2]) > room:
+            groups.append(cur)
+            cur, size = [], 0
+        cur.append(p)
+        size += len(p[2])
+    if cur:
+        groups.append(cur)
+    total, made, contents = len(groups), [], []
+    width = max(3, len(str(total)))
+    src = header.strip()[:120]
+    for g, grp in enumerate(groups, 1):
+        name = "all-%0*d.md" % (width, g)
+        body = "".join(p[2] for p in grp)
+        head = "<!-- part %d/%d - pages %d-%d - ~%s tokens - %s -->\n" % (
+            g, total, grp[0][0], grp[-1][0], "{:,}".format(len(body) // CHARS_PER_TOKEN), src)
+        with open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n") as f:
+            f.write(head + body)
+        made.append((name, grp[0][0], grp[-1][0], len(head) + len(body)))
+        titles = []
+        for p in grp:
+            if not titles or titles[-1] != p[1]:
+                titles.append(p[1])
+        contents.append("- `%s` (pages %d-%d, ~%s tokens): %s" % (
+            name, grp[0][0], grp[-1][0], "{:,}".format(len(body) // CHARS_PER_TOKEN), "; ".join(titles)))
+    with open(os.path.join(folder, "contents.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("# Parts of all.md, at most %s tokens each (estimated as chars/%d)\n\n%s\n"
+                % ("{:,}".format(tokens), CHARS_PER_TOKEN, "\n".join(contents)))
+    return made
+
+
+def _print_split(made, tokens, chars):
+    big = max((m[3] for m in made), default=0)
+    print("  split: %d parts of at most %s tokens in parts/ (all.md ~%s tokens, largest part ~%s; "
+          "see parts/contents.md)" % (len(made), "{:,}".format(tokens), "{:,}".format(chars // CHARS_PER_TOKEN),
+                                      "{:,}".format(big // CHARS_PER_TOKEN)))
+
+
 def main(argv=None, fetcher_class=Fetcher):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--url", help="page or site: llms.txt, llms-full.txt, sitemap.xml or same-path links")
     g.add_argument("--list", help="file with one URL per line (# starts a comment)")
     g.add_argument("--repo", help="GitHub owner/name")
+    g.add_argument("--split-only", metavar="FOLDER", help="no download: split FOLDER/all.md (needs --split-tokens)")
+    ap.add_argument("--split-tokens", type=int, metavar="N",
+                    help="also write parts/all-001.md ... of at most ~N tokens each (chars/%d), for agents "
+                         "or chat uploads with a context limit" % CHARS_PER_TOKEN)
     ap.add_argument("--prefix", help="path that limits index and crawl (default: the folder of the URL)")
     ap.add_argument("--depth", type=int, help="link hops when there is no index (default: --url 2, --list 0)")
     ap.add_argument("--connections", type=int, default=8)
@@ -781,9 +873,25 @@ def main(argv=None, fetcher_class=Fetcher):
     ap.add_argument("--out", help="output folder (default ./docs_fetch/<domain>_<YYYY-MM-DD>)")
     ap.add_argument("--ignore-robots", action="store_true", help="ignore robots.txt (only with the site owner's OK)")
     a = ap.parse_args(argv)
-    if not (a.url or a.list or a.repo):
+    if not (a.url or a.list or a.repo or a.split_only):
         ap.print_usage()
         return 3
+    if a.split_tokens is not None and a.split_tokens < MIN_SPLIT_TOKENS:
+        print("--split-tokens must be at least %d" % MIN_SPLIT_TOKENS)
+        return 3
+    if a.split_only:
+        if not a.split_tokens:
+            print("--split-only needs --split-tokens N")
+            return 3
+        try:
+            with open(os.path.join(a.split_only, "all.md"), encoding="utf-8") as f:
+                all_md = f.read()
+        except OSError as e:
+            print("cannot read all.md: %s" % e)
+            return 3
+        made = split_parts(a.split_only, all_md, a.split_tokens)
+        _print_split(made, a.split_tokens, len(all_md))
+        return 0 if made else 2
     if a.prefix and re.match(r"^[A-Za-z]:[\\/]", a.prefix):
         # Git Bash (MSYS) rewrites "/docs/en/" into "C:/Program Files/Git/docs/en/"
         print("--prefix became a Windows path (%s): Git Bash converted it. Run with MSYS_NO_PATHCONV=1 in front."
@@ -838,8 +946,12 @@ def main(argv=None, fetcher_class=Fetcher):
     secs = time.monotonic() - t0
     header = ("<!-- docs_fetch %s - %s - %s - %d pages - discovery: %s -->\n"
               % (today, target, dt.datetime.now().strftime("%H:%M"), len(ok), " - ".join(log) or "-"))
+    made = []
     if results:
         write(dest, results, meta, header)
+        if a.split_tokens and ok:
+            with open(os.path.join(dest, "all.md"), encoding="utf-8") as f:
+                made = split_parts(dest, f.read(), a.split_tokens)
     chars = sum(len(r.get("text", "")) for r in ok)
     print("docs_fetch - %s" % target)
     for line in log:
@@ -847,6 +959,8 @@ def main(argv=None, fetcher_class=Fetcher):
     print("  output: %s  (%d HTTP requests, %d connections)" % (dest, b.requests, b.connections))
     for r in failed[:20]:
         print("  failed: %s [%s]" % (r["url"], r.get("error") or r.get("http")))
+    if made:
+        _print_split(made, a.split_tokens, chars)
     which = ""
     if failed:
         lst = ", ".join("%s [%s]" % (r["url"], r.get("error") or r.get("http")) for r in failed[:20])

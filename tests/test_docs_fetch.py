@@ -337,6 +337,84 @@ class DocsFetchTest(unittest.TestCase):
         self.run_main("d2nr", ["--url", self.base + "/d/", "--depth", "2"], NoRobots)
         self.assertGreater(STATE["hits"]["/d/secret"], 0)
 
+    def test_split_tokens_while_fetching(self):
+        rc, lines, idx, _, dest = self.run_main("split", ["--url", self.base + "/a/", "--split-tokens", "500"])
+        self.assertEqual(rc, 1)
+        parts = sorted(os.listdir(os.path.join(dest, "parts")))
+        self.assertIn("contents.md", parts)
+        files = [p for p in parts if p.startswith("all-")]
+        self.assertGreater(len(files), 1)
+        self.assertTrue(any(re.match(r"^  split: \d+ parts of at most 500 tokens", x) for x in lines), lines)
+        self.assertRegex(lines[-1], r"^\d+ pages, 2 failed")
+
+
+def _fake_all(pages):
+    head = "<!-- docs_fetch test -->\n"
+    body = "".join("\n\n# [%d/%d] Page %d\n> URL: https://x.test/p%d - date: - - %d chars\n\n%s"
+                   % (i, len(pages), i, i, len(t), t) for i, t in enumerate(pages, 1))
+    return head + body
+
+
+class SplitTest(unittest.TestCase):
+    """--split-tokens: every part fits the limit, pages stay whole when they can, nothing is lost."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="docs_fetch_split_")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def split(self, text, tokens):
+        with open(os.path.join(self.tmp, "all.md"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = df.main(["--split-only", self.tmp, "--split-tokens", str(tokens)])
+        folder = os.path.join(self.tmp, "parts")
+        files = sorted(p for p in os.listdir(folder) if p.startswith("all-")) if os.path.isdir(folder) else []
+        texts = []
+        for p in files:
+            with open(os.path.join(folder, p), encoding="utf-8") as f:
+                texts.append(f.read())
+        return rc, out.getvalue(), files, texts
+
+    def test_parts_fit_and_keep_every_page(self):
+        pages = ["".join("line %d of page %d\n" % (j, i) for j in range(40)) for i in range(30)]
+        rc, out, files, texts = self.split(_fake_all(pages), 2000)
+        self.assertEqual(rc, 0, out)
+        self.assertGreater(len(files), 2)
+        self.assertTrue(all(len(t) <= 2000 * df.CHARS_PER_TOKEN for t in texts), [len(t) for t in texts])
+        joined = "".join(texts)
+        for i in range(30):
+            self.assertEqual(joined.count("line 39 of page %d\n" % i), 1, i)
+        # a page that fits is never cut between two parts
+        for t in texts:
+            self.assertEqual(t.count("\n# ["), t.count("line 39 of page"))
+        with open(os.path.join(self.tmp, "parts", "contents.md"), encoding="utf-8") as f:
+            contents = f.read()
+        self.assertIn("all-001.md", contents)
+        self.assertIn("Page 30", contents)
+
+    def test_a_page_larger_than_the_limit_is_cut_at_lines(self):
+        big = "".join("big line %05d\n" % j for j in range(3000))
+        rc, out, files, texts = self.split(_fake_all(["small\n", big, "tail\n"]), 1000)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(all(len(t) <= 1000 * df.CHARS_PER_TOKEN for t in texts))
+        joined = "".join(texts)
+        self.assertTrue(all(joined.count("big line %05d\n" % j) == 1 for j in range(3000)))
+        self.assertIn("(continued)", joined)
+
+    def test_stale_parts_are_removed(self):
+        pages = ["".join("l%d p%d\n" % (j, i) for j in range(50)) for i in range(20)]
+        self.split(_fake_all(pages), 300)
+        rc, out, files, _ = self.split(_fake_all(pages), 5000)
+        self.assertEqual(len(files), 1, files)
+
+    def test_usage_errors(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(df.main(["--split-only", self.tmp, "--split-tokens", "100"]), 3)  # no all.md
+            self.assertEqual(df.main(["--split-only", self.tmp]), 3)                          # no limit
+            self.assertEqual(df.main(["--url", "https://x.test/", "--split-tokens", "10"]), 3)  # too small
+
 
 if __name__ == "__main__":
     unittest.main()
