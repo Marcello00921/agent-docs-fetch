@@ -151,6 +151,9 @@ exit codes and the summary line, front matter, HTML cleanup, crawl depth, `robot
 Negative controls turn off retry, parallelism and `robots.txt` and confirm the same checks catch
 it. CI runs it on Linux, Windows and macOS.
 
+Written up in Portuguese for Brazilian developers: [Claude Code field guide (PT-BR)](https://guia.agrodocai.com.br/).
+Related, in Portuguese: [Does Claude Code need an MCP server? Connecting GitHub, and when a plain file is enough](https://guia.agrodocai.com.br/claude-code-precisa-de-mcp-conectores/).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
