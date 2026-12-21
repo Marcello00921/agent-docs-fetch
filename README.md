@@ -9,6 +9,11 @@ from disk.
 
 One Python file, standard library only, Python 3.8+.
 
+Guides: [Claude Code WebFetch errors](https://marcello00921.github.io/claude-code-webfetch-errors/)
+("Unable to verify domain is safe", 403, wildcard rules) and
+["File content exceeds maximum allowed tokens (25000)"](https://marcello00921.github.io/claude-code-file-content-exceeds-maximum-tokens/)
+(read a big file, such as a fetched docs dump, in pages or by search).
+
 ## Install
 
 Straight from GitHub, no clone needed:
