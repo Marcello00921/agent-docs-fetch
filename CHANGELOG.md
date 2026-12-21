@@ -4,6 +4,15 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.3] - 2026-12-21
+
+### Fixed
+- Page chrome no longer ends up in the text of HTML pages: sidebars, top bars, search boxes and
+  footers marked with ARIA roles (Sphinx themes use `<div role="navigation">`, not `<nav>`), heading
+  anchors (`¶`, "Section titled ...") and the edit/feedback widgets of MkDocs Material. On 12 real
+  doc pages from 6 generators the interface lines went from 186 to 3; the Python `json` page lost
+  about 1,900 characters of navigation. Titles no longer end in `¶`.
+
 ## [0.1.2] - 2026-12-19
 
 ### Added

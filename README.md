@@ -149,7 +149,9 @@ window is 200 k.
 For each page it takes **Markdown when the site offers it**: a `.md` URL, `Accept: text/markdown`,
 or the `.md` suffix many doc hosts serve. After 3 misses on a host it stops trying `.md`.
 Otherwise the HTML becomes text from `<article>`/`<main>`: scripts, styles, nav and footer are
-dropped, images keep their alt text, code blocks keep their indentation.
+dropped, and so are sidebars and bars marked with ARIA roles (`navigation`, `search`, `contentinfo`,
+as Sphinx themes do) and the "link to this heading" anchors (`¶`); images keep their alt text, code
+blocks keep their indentation.
 
 `--repo owner/name` uses the GitHub API and raw.githubusercontent.com. Without a token the API
 allows 60 requests per hour and repo mode spends 4. `GITHUB_TOKEN` or `GH_TOKEN` is used if set.

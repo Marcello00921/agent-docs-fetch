@@ -54,7 +54,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/129.0.0.0 Safari/537.36")
@@ -332,13 +332,29 @@ class _Text(HTMLParser):
     SKIP = {"script", "style", "svg", "nav", "footer", "noscript", "template", "iframe"}
     BREAK = {"p", "div", "section", "blockquote", "tr", "table", "ul", "ol", "dl", "dt", "dd", "figure",
              "figcaption", "article", "main"}
+    # Page chrome that is not a <nav>/<footer> tag: ARIA landmarks (Sphinx sidebar, bars and footer are
+    # <div role=...>) and the "link to this heading" anchors of the common doc generators.
+    CHROME_TAGS = {"div", "section", "aside", "a", "form", "ul", "span", "table", "header"}
+    CHROME_ROLES = {"navigation", "search", "contentinfo"}
+    CHROME_CLASSES = {"headerlink", "header-anchor", "hash-link", "sl-anchor-link",   # heading anchors
+                      "md-content__button", "md-feedback"}                            # MkDocs Material
 
-    def __init__(self, base):
+    def __init__(self, base, chrome=True):
         super().__init__(convert_charrefs=True)
         self.out, self.skip, self.pre, self.href, self.base = [], 0, 0, None, base
+        self.chrome, self.cut = chrome, []   # cut: [tag, open tags of that name] of the chrome being skipped
 
     def handle_starttag(self, t, a):
         a = dict(a)
+        if self.cut:
+            if t == self.cut[0]:
+                self.cut[1] += 1
+            return
+        if self.chrome and t in self.CHROME_TAGS and (
+                (a.get("role") or "").lower() in self.CHROME_ROLES
+                or self.CHROME_CLASSES.intersection((a.get("class") or "").split())):
+            self.cut = [t, 1]
+            return
         if t in self.SKIP:
             self.skip += 1
             return
@@ -366,6 +382,12 @@ class _Text(HTMLParser):
             self.out.append(" ")
 
     def handle_endtag(self, t):
+        if self.cut:
+            if t == self.cut[0]:
+                self.cut[1] -= 1
+                if not self.cut[1]:
+                    self.cut = []
+            return
         if t in self.SKIP:
             self.skip = max(0, self.skip - 1)
             return
@@ -385,7 +407,7 @@ class _Text(HTMLParser):
             self.out.append(" ")
 
     def handle_data(self, d):
-        if self.skip:
+        if self.skip or self.cut:
             return
         self.out.append(d if self.pre else re.sub(r"\s+", " ", d))
 
@@ -428,16 +450,23 @@ def _html_date(raw, metas):
     return "", ""
 
 
-def _from_html(url, r, source):
-    raw = r.text()
-    metas = _metas(raw)
-    body = _region(raw)
-    p = _Text(url)
+def _parse(url, body, chrome=True):
+    p = _Text(url, chrome)
     try:
         p.feed(body)
         p.close()
     except Exception:                      # broken HTML must not stop the batch; keep what came out
         pass
+    return p
+
+
+def _from_html(url, r, source):
+    raw = r.text()
+    metas = _metas(raw)
+    body = _region(raw)
+    p = _parse(url, body)
+    if p.cut:                              # a chrome element was never closed: it would eat the page
+        p = _parse(url, body, chrome=False)
     lines, code = [], False
     for line in "".join(p.out).split("\n"):
         if line.strip().startswith("```"):
@@ -450,6 +479,7 @@ def _from_html(url, r, source):
     m = re.search(r"<h1\b[^>]*>(.*?)</h1>", body, re.S | re.I)
     if m:
         title = re.sub(r"<[^>]+>", "", m.group(1))
+        title = re.sub(r"\s*(?:¶|&para;|\u200b|&#8203;)\s*$", "", title)     # heading anchor glyph
     if not title.strip():
         title = metas.get("og:title") or ""
     if not title.strip():

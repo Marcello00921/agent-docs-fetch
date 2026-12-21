@@ -355,6 +355,38 @@ def _fake_all(pages):
     return head + body
 
 
+class ChromeTest(unittest.TestCase):
+    """ARIA landmarks and heading anchors are page chrome; the text around them stays."""
+    HTML = (b'<html><body><div class="related" role="navigation"><ul><li>index</li></ul></div>'
+            b'<div role="main"><h1>Title<a class="headerlink" href="#t">&para;</a></h1>'
+            b'<p>Body text.</p></div>'
+            b'<div class="sphinxsidebar" role="navigation"><div><div>Quick search</div></div></div>'
+            b'<p>After sidebar.</p><div class="footer" role="contentinfo">Copyright line</div></body></html>')
+
+    def convert(self, body):
+        return df._from_html("http://h/x", df.Resp("http://h/x", 200, {}, body), "html")
+
+    def test_chrome_is_dropped_and_content_stays(self):
+        res = self.convert(self.HTML)
+        self.assertEqual(res["title"], "Title")
+        for kept in ("# Title", "Body text.", "After sidebar."):
+            self.assertIn(kept, res["text"])
+        for gone in ("index", "Quick search", "Copyright line", "\u00b6"):
+            self.assertNotIn(gone, res["text"])
+
+    def test_unclosed_chrome_element_does_not_eat_the_page(self):
+        res = self.convert(b'<body><div role="navigation"><a href="/a">menu</a><p>Real content.</p></body>')
+        self.assertIn("Real content.", res["text"])
+
+    def test_negative_control_without_the_filter(self):
+        roles, names = df._Text.CHROME_ROLES, df._Text.CHROME_CLASSES
+        df._Text.CHROME_ROLES, df._Text.CHROME_CLASSES = set(), set()
+        try:
+            self.assertIn("Quick search", self.convert(self.HTML)["text"])
+        finally:
+            df._Text.CHROME_ROLES, df._Text.CHROME_CLASSES = roles, names
+
+
 class SplitTest(unittest.TestCase):
     """--split-tokens: every part fits the limit, pages stay whole when they can, nothing is lost."""
 
