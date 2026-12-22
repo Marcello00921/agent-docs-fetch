@@ -4,6 +4,14 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.4] - 2026-12-22
+
+### Fixed
+- List items written as `<li><p>text</p></li>` (Sphinx, Antora, GitHub Docs and others) came out as a
+  lone `-` with the text on the next line; every list of the Python docs was affected. Marker and text
+  now share the line. On 30 real doc pages the lone markers went from 177 to 0 with every word kept in
+  the same order. Items that are empty or open with a heading or a nested list leave no marker behind.
+
 ## [0.1.3] - 2026-12-21
 
 ### Fixed

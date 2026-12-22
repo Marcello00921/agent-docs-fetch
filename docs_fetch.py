@@ -54,7 +54,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/129.0.0.0 Safari/537.36")
@@ -343,6 +343,13 @@ class _Text(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.out, self.skip, self.pre, self.href, self.base = [], 0, 0, None, base
         self.chrome, self.cut = chrome, []   # cut: [tag, open tags of that name] of the chrome being skipped
+        self.bullet = None                   # index in out of a list marker still waiting for its text
+
+    def _drop_bullet(self):
+        """The item opened with a heading or another list, or was empty: no lone '-' line."""
+        if self.bullet is not None:
+            self.out[self.bullet] = "\n"
+            self.bullet = None
 
     def handle_starttag(self, t, a):
         a = dict(a)
@@ -361,17 +368,24 @@ class _Text(HTMLParser):
         if self.skip:
             return
         if re.fullmatch(r"h[1-6]", t):
+            self._drop_bullet()
             self.out.append("\n\n" + "#" * int(t[1]) + " ")
         elif t in self.BREAK or t == "br":
-            self.out.append("\n")
+            if self.bullet is None:        # <li><p>text</p>: the text stays on the line of its marker
+                self.out.append("\n")
         elif t == "li":
+            self._drop_bullet()
+            self.bullet = len(self.out)
             self.out.append("\n- ")
         elif t == "pre":
+            self.bullet = None
             self.out.append("\n```\n")
             self.pre += 1
         elif t in ("td", "th"):
+            self.bullet = None
             self.out.append(" | ")
         elif t == "img" and (a.get("alt") or "").strip():
+            self.bullet = None
             self.out.append("[image: %s]" % a["alt"].strip())
         elif t == "a":
             self.href = a.get("href")
@@ -397,11 +411,15 @@ class _Text(HTMLParser):
             self.out.append("\n```\n")
             self.pre = max(0, self.pre - 1)
         elif re.fullmatch(r"h[1-6]", t) or t in ("p", "li", "tr"):
-            self.out.append("\n")
+            if t == "li":
+                self._drop_bullet()
+            if self.bullet is None:
+                self.out.append("\n")
         elif t == "a" and self.href:
             h, self.href = self.href.strip(), None
             j = _join(self.base, h) if h and not h.startswith(("#", "javascript:", "mailto:", "tel:")) else None
             if j:
+                self.bullet = None
                 self.out.append(" <%s> " % j)
         elif not self.pre:
             self.out.append(" ")
@@ -409,6 +427,8 @@ class _Text(HTMLParser):
     def handle_data(self, d):
         if self.skip or self.cut:
             return
+        if d.strip():
+            self.bullet = None
         self.out.append(d if self.pre else re.sub(r"\s+", " ", d))
 
 

@@ -387,6 +387,29 @@ class ChromeTest(unittest.TestCase):
             df._Text.CHROME_ROLES, df._Text.CHROME_CLASSES = roles, names
 
 
+class ListTest(unittest.TestCase):
+    """Sphinx, Antora and Hugo write <li><p>text</p></li>: the marker and its text share one line."""
+
+    def text(self, body):
+        return df._from_html("http://h/x", df.Resp("http://h/x", 200, {}, body), "html")["text"]
+
+    def test_marker_and_text_share_the_line(self):
+        t = self.text(b"<body><ul>\n<li>\n<p>One <b>bold</b>.</p>\n<p>More.</p></li><li><div><p>Two</p></div></li>"
+                      b"<li>Three</li></ul></body>")
+        self.assertEqual([x for x in t.split("\n") if x], ["- One bold .", "More.", "- Two", "- Three"])
+
+    def test_nested_list_and_heading_leave_no_lone_marker(self):
+        t = self.text(b"<body><ul><li><ul><li><p>Inner</p></li></ul></li><li><h2>Head</h2><p>Body</p></li>"
+                      b"<li></li></ul><p>After</p></body>")
+        self.assertEqual([x for x in t.split("\n") if x], ["- Inner", "## Head", "Body", "After"])
+
+    def test_code_link_and_image_items_keep_their_content(self):
+        t = self.text(b'<body><ul><li><p><a href="/a">Link</a></p></li><li><p><img alt="Pic" src="p.png"></p></li>'
+                      b"<li><pre>-\n  x = 1</pre></li></ul><p>After</p></body>")
+        for kept in ("- Link <http://h/a>", "- [image: Pic]", "```\n-\n  x = 1\n```", "\nAfter"):
+            self.assertIn(kept, t)
+
+
 class SplitTest(unittest.TestCase):
     """--split-tokens: every part fits the limit, pages stay whole when they can, nothing is lost."""
 
