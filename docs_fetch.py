@@ -54,7 +54,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
-__version__ = "0.1.4"
+__version__ = "0.1.5"
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/129.0.0.0 Safari/537.36")
@@ -328,7 +328,7 @@ def _from_markdown(url, r, source):
 
 
 class _Text(HTMLParser):
-    """Headings, lists, pre, tables, images by alt, links."""
+    """Headings, lists, pre, data tables as Markdown tables, images by alt, links."""
     SKIP = {"script", "style", "svg", "nav", "footer", "noscript", "template", "iframe"}
     BREAK = {"p", "div", "section", "blockquote", "tr", "table", "ul", "ol", "dl", "dt", "dd", "figure",
              "figcaption", "article", "main"}
@@ -344,12 +344,81 @@ class _Text(HTMLParser):
         self.out, self.skip, self.pre, self.href, self.base = [], 0, 0, None, base
         self.chrome, self.cut = chrome, []   # cut: [tag, open tags of that name] of the chrome being skipped
         self.bullet = None                   # index in out of a list marker still waiting for its text
+        self.tables = []                     # open <table>s, innermost last
 
     def _drop_bullet(self):
         """The item opened with a heading or another list, or was empty: no lone '-' line."""
         if self.bullet is not None:
             self.out[self.bullet] = "\n"
             self.bullet = None
+
+    def _close_cell(self):
+        tb = self.tables[-1]
+        if tb["cell"] is not None:
+            tb["rows"][-1].append(tb["cell"] + [len(self.out)])
+            tb["cell"] = None
+
+    def _table_tag(self, t, a):
+        """Note where the rows and cells of the innermost table start in out."""
+        tb = self.tables[-1]
+        if t == "pre" or re.fullmatch(r"h[1-6]", t):
+            tb["plain"] = True               # a code block or a heading cannot live in a Markdown cell
+            return
+        if t not in ("tr", "td", "th"):
+            return
+        self._close_cell()                   # </td> and </tr> are optional in HTML
+        if t == "tr" or not tb["rows"]:
+            tb["rows"].append([])
+        if t != "tr":
+            span = [int(v) if v.isdigit() else 1 for v in (a.get("colspan") or "1", a.get("rowspan") or "1")]
+            tb["cell"] = [min(max(span[0], 1), 50), max(span[1], 1), len(self.out)]
+
+    def _end_table(self):
+        """Rewrite the finished table as one line per row. Layout tables (one column, nested tables)
+        and tables with code blocks or headings stay as they were."""
+        self._close_cell()
+        tb = self.tables.pop()
+        if tb["plain"]:
+            return
+        rows, down = [], {}                  # down: column -> rows still covered by a rowspan above
+        used, last = [], tb["start"]
+        for cells in tb["rows"]:
+            row, col = [], 0
+            for width, height, begin, end in cells:
+                while down.get(col):
+                    down[col] -= 1
+                    row.append("")
+                    col += 1
+                used.append((begin, end))
+                text = " ".join("".join(self.out[begin:end]).split())
+                if text.startswith("| "):    # the " | " this cell was opened with
+                    text = text[2:]
+                elif text == "|":
+                    text = ""
+                row.append(text.replace("|", "\\|"))
+                row += [""] * (width - 1)
+                for k in range(col, col + width):
+                    if height > 1:
+                        down[k] = height - 1
+                col += width
+            while down.get(col):
+                down[col] -= 1
+                row.append("")
+                col += 1
+            if any(row):
+                rows.append(row)
+        cols = max((len(r) for r in rows), default=0)
+        if cols < 2:
+            return
+        loose = []                           # caption or stray text outside the cells: before the table
+        for begin, end in used:
+            loose += self.out[last:begin]
+            last = end
+        loose += self.out[last:]
+        md = ["| %s |" % " | ".join(r + [""] * (cols - len(r))) for r in rows]
+        md.insert(1, "|" + " --- |" * cols)
+        head = " ".join("".join(loose).split())
+        self.out[tb["start"]:] = ["\n\n" + (head + "\n\n" if head else "") + "\n".join(md) + "\n\n"]
 
     def handle_starttag(self, t, a):
         a = dict(a)
@@ -367,6 +436,12 @@ class _Text(HTMLParser):
             return
         if self.skip:
             return
+        if t == "table":
+            for outer in self.tables:
+                outer["plain"] = True
+            self.tables.append({"start": len(self.out), "rows": [], "cell": None, "plain": False})
+        elif self.tables:
+            self._table_tag(t, a)
         if re.fullmatch(r"h[1-6]", t):
             self._drop_bullet()
             self.out.append("\n\n" + "#" * int(t[1]) + " ")
@@ -407,6 +482,13 @@ class _Text(HTMLParser):
             return
         if self.skip:
             return
+        if self.tables:
+            if t in ("td", "th", "tr"):
+                self._close_cell()
+            elif t == "table":
+                self._drop_bullet()
+                self._end_table()
+                return
         if t == "pre":
             self.out.append("\n```\n")
             self.pre = max(0, self.pre - 1)

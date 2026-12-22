@@ -151,7 +151,7 @@ or the `.md` suffix many doc hosts serve. After 3 misses on a host it stops tryi
 Otherwise the HTML becomes text from `<article>`/`<main>`: scripts, styles, nav and footer are
 dropped, and so are sidebars and bars marked with ARIA roles (`navigation`, `search`, `contentinfo`,
 as Sphinx themes do) and the "link to this heading" anchors (`¶`); images keep their alt text, code
-blocks keep their indentation.
+blocks keep their indentation. Data tables become Markdown tables, one line per row.
 
 `--repo owner/name` uses the GitHub API and raw.githubusercontent.com. Without a token the API
 allows 60 requests per hour and repo mode spends 4. `GITHUB_TOKEN` or `GH_TOKEN` is used if set.
@@ -170,8 +170,8 @@ allows 60 requests per hour and repo mode spends 4. `GITHUB_TOKEN` or `GH_TOKEN`
   empty or as navigation only. Look at the `chars` column in `index.json`.
 - **Link crawling is shallow by design.** Without `llms.txt` or a useful sitemap it follows links
   2 hops from the start page; a deep site needs `--depth 3` or a `--list`.
-- **HTML to text is heuristic.** Tables become `cell | cell` rows without a Markdown
-  header line, and Sphinx headings keep their `¶` permalink sign.
+- **HTML to text is heuristic.** The first row of a table is taken as its header, and tables with
+  code blocks, headings or other tables inside are not converted to Markdown tables.
 - **A snapshot, not a mirror.** It does not refresh by itself; re-run it when the docs change.
 - **Repo mode reads issue and PR bodies, not their comments**, and only `docs/` plus root files,
   not the source code.

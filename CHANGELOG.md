@@ -4,6 +4,16 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.5] - 2026-12-22
+
+### Fixed
+- HTML tables came out as loose `cell | cell` lines, and a cell holding `<p>`, `<div>`, `<br>` or a list
+  was spread over several lines, so an option lost its value (the parameter tables of the Python docs,
+  for instance). Data tables are now Markdown tables, one line per row, with a header separator,
+  `colspan`/`rowspan` padded and literal `|` escaped. On the tables of 20 real doc pages, rows kept whole
+  went from 1024 to 1252 of 1255 with every word and code block unchanged. Tables with one column,
+  nested tables, code blocks or headings in a cell stay as before.
+
 ## [0.1.4] - 2026-12-22
 
 ### Fixed

@@ -410,6 +410,33 @@ class ListTest(unittest.TestCase):
             self.assertIn(kept, t)
 
 
+class TableTest(unittest.TestCase):
+    """Data tables come out as Markdown tables: one line per row, whatever the cells hold."""
+
+    def lines(self, body):
+        t = df._from_html("http://h/x", df.Resp("http://h/x", 200, {}, body), "html")["text"]
+        return [x for x in t.split("\n") if x]
+
+    def test_cells_with_paragraphs_stay_on_their_row(self):
+        got = self.lines(b"<body><table><caption>Options</caption><thead><tr><th>Name</th><th><p>Meaning</p></th>"
+                         b"</tr></thead>\n<tbody><tr><td><p>-a</p></td><td><p>All</p><p>files</p></td></tr>"
+                         b"<tr><td>x|y</td><td></td></tr></tbody></table><p>After</p></body>")
+        self.assertEqual(got, ["Options", "| Name | Meaning |", "| --- | --- |", "| -a | All files |",
+                               "| x\\|y | |", "After"])
+
+    def test_spans_keep_the_columns(self):
+        got = self.lines(b"<body><table><tr><th colspan=2>A</th><th>C</th><tr><td rowspan=2>r<td>b1<td>c1"
+                         b"<tr><td>b2<td>c2</table></body>")
+        self.assertEqual(got, ["| A | | C |", "| --- | --- | --- |", "| r | b1 | c1 |", "| | b2 | c2 |"])
+
+    def test_layout_and_code_tables_are_left_alone(self):
+        for body in (b"<body><table><tr><td><p>only column</p></td></tr></table></body>",
+                     b"<body><table><tr><td>1</td><td><pre>a\n  b</pre></td></tr></table></body>"):
+            got = self.lines(body)
+            self.assertNotIn("---", "".join(got))
+        self.assertIn("  b", got)
+
+
 class SplitTest(unittest.TestCase):
     """--split-tokens: every part fits the limit, pages stay whole when they can, nothing is lost."""
 
