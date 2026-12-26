@@ -4,6 +4,19 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `skills/fetch-docs`: the tool as an agent skill (`npx skills add Marcello00921/agent-docs-fetch`),
+  with its own copy of the script. A test fails if the copy and `docs_fetch.py` differ.
+
+### Fixed
+- `--split-tokens` crashed on Python 3.8 (`str.removeprefix` needs 3.9), although 3.8 is supported.
+  CI now also runs the suite on 3.8.
+- README: exit code 0 means that no page failed, not that every page was downloaded (`robots.txt` can
+  block some). It also says now that a second run into the same folder keeps old files in `pages/`, and
+  that requests carry a Chrome `User-Agent`.
+
 ## [0.1.5] - 2026-12-22
 
 ### Fixed

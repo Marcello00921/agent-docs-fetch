@@ -2,12 +2,15 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Coding agents read documentation one web page per tool call: slow, and they stop after a few
-pages. `docs-fetch` downloads a whole docs site, one section of it, or a GitHub repository into
-**one local Markdown file**, so the agent (Codex, Claude Code or any other) reads it end to end
-from disk.
+`docs-fetch` downloads a docs site, one section of it, or the docs of a GitHub repository to your
+disk as Markdown: one file per page, plus **one file with everything**. Your coding agent (Claude
+Code, Codex or any other) then searches and reads local files.
 
-One Python file, standard library only, Python 3.8+.
+Why: agents usually read documentation one web page per tool call. That is slow, and it is easy to
+miss a page. Here one command gets the pages in parallel and lists any that failed.
+
+One Python file, standard library only, Python 3.8+. No API key. It does not run JavaScript (see
+[Limitations](#limitations)).
 
 Guides: [Claude Code WebFetch errors](https://marcello00921.github.io/claude-code-webfetch-errors/)
 ("Unable to verify domain is safe", 403, wildcard rules) and
@@ -15,6 +18,11 @@ Guides: [Claude Code WebFetch errors](https://marcello00921.github.io/claude-cod
 (read a big file, such as a fetched docs dump, in pages or by search).
 
 ## Install
+
+Pick one: the command line tool, or the [agent skill](#as-an-agent-skill), which lets your agent run
+the tool by itself.
+
+### As a command
 
 Straight from GitHub, no clone needed:
 
@@ -27,10 +35,36 @@ From a clone of this repository: `pip install .`
 
 Or install nothing: copy `docs_fetch.py` anywhere and run `python docs_fetch.py ...`.
 
+### As an agent skill
+
+A skill is a folder with instructions (`SKILL.md`) that the agent loads when a task needs them. For
+Claude Code, Codex, Cursor, OpenCode and other agents that support skills, run this in your project
+folder (it needs Node.js):
+
+```sh
+npx skills add Marcello00921/agent-docs-fetch --skill fetch-docs
+```
+
+Then ask in plain words: *"read all the uv guides and tell me how to cache in CI"*. The skill
+carries its own copy of the script, so there is no `pip install`, but Python 3.8+ must be installed.
+Without Node.js, copy the folder [`skills/fetch-docs`](skills/fetch-docs) into your agent's skills
+folder (`~/.claude/skills/` in Claude Code).
+
+What to expect, from two small tests on 25 Dec 2026 with Claude Code (Haiku) and a slightly earlier
+text of the skill:
+
+| question | runs | median with the skill | median without it |
+|---|---|---|---|
+| version notes on every page of the Click docs (HTML only) | 5 + 5 | 19 s | 67 s |
+| environment variables in all the uv guides | 3 + 3 | 26 s | 40 s |
+
+All 16 answers were complete and correct, with or without the skill: it saved time, it did not make the
+answers better. In one of the three uv runs the agent had the skill and did not use it.
+
 ## Use
 
 ```sh
-# a whole docs site (found through its llms.txt)
+# a whole docs site (this one lists its pages in llms.txt)
 docs-fetch --url https://docs.astral.sh/uv/getting-started/ --prefix /uv/
 
 # one section of a site: only pages under --prefix are kept
@@ -59,9 +93,10 @@ Output goes to `./docs_fetch/<domain>_<YYYY-MM-DD>/` (or `--out <folder>`):
 | `parts/` | only with `--split-tokens N`: `all-001.md`, `all-002.md`, ... of at most ~N tokens each, and `contents.md` (which pages are in which part) |
 | `llms.txt` / `sitemap_urls.txt` | the index that was used |
 
-The last line printed is always `N pages, M failed (which), X chars, T seconds`.
-Exit codes: `0` everything downloaded, `1` some pages failed (listed), `2` nothing found,
-`3` usage error.
+A download ends with the line `N pages, M failed (which), X chars, T seconds`, plus
+`K blocked by robots.txt` when the site disallows some pages.
+Exit codes: `0` no page failed, `1` some pages failed (listed), `2` no page downloaded,
+`3` usage error. Pages blocked by `robots.txt` do not count as failed.
 
 ### Measured runs
 
@@ -162,7 +197,8 @@ allows 60 requests per hour and repo mode spends 4. `GITHUB_TOKEN` or `GH_TOKEN`
 - retries with exponential backoff on 429, 5xx and network errors (`--retries`, `--backoff`);
   `Retry-After` is honored and a 429 pauses the whole host, not one request;
 - 404 is never retried;
-- `robots.txt` is respected when crawling (`--ignore-robots` only with the site owner's OK).
+- `robots.txt` is respected when crawling (`--ignore-robots` only with the site owner's OK);
+- one thing to know: requests carry a desktop Chrome `User-Agent`, not the name of this tool.
 
 ## Limitations
 
@@ -172,7 +208,8 @@ allows 60 requests per hour and repo mode spends 4. `GITHUB_TOKEN` or `GH_TOKEN`
   2 hops from the start page; a deep site needs `--depth 3` or a `--list`.
 - **HTML to text is heuristic.** The first row of a table is taken as its header, and tables with
   code blocks, headings or other tables inside are not converted to Markdown tables.
-- **A snapshot, not a mirror.** It does not refresh by itself; re-run it when the docs change.
+- **A snapshot, not a mirror.** It does not refresh by itself; re-run it when the docs change. Use a
+  new `--out` folder for that: a second run into the same folder leaves old files in `pages/`.
 - **Repo mode reads issue and PR bodies, not their comments**, and only `docs/` plus root files,
   not the source code.
 - **Pages behind a login are out of scope.** The tool sends no cookies.

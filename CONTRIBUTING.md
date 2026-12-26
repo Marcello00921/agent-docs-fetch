@@ -29,6 +29,7 @@ and add a test that fails before your fix and passes after it.
 - Be polite to the sites: do not raise the default connection count, and do not bypass
   `robots.txt` by default.
 - Add a line under `[Unreleased]` in `CHANGELOG.md`.
+- If you change `docs_fetch.py`, copy it to `skills/fetch-docs/scripts/docs_fetch.py`. A test checks it.
 
 ## License
 
