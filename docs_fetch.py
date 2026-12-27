@@ -99,8 +99,12 @@ class Resp:
             # A <meta> readable as ASCII cannot be UTF-16, and a UTF-8 BOM beats it (as in the HTML standard).
             if m and (m.group(1).lower().startswith("utf-16") or self.body.startswith(b"\xef\xbb\xbf")):
                 m = None
+        charset = m.group(1) if m else "utf-8"
+        # The HTML encoding standard treats these legacy labels as Windows-1252.
+        if charset.lower() in ("iso-8859-1", "latin1", "us-ascii"):
+            charset = "windows-1252"
         try:
-            return self.body.decode(m.group(1) if m else "utf-8", errors="replace")
+            return self.body.decode(charset, errors="replace")
         except (LookupError, UnicodeError):  # unknown name, or a codec that is not for pages (idna)
             return self.body.decode("utf-8", errors="replace")
 
