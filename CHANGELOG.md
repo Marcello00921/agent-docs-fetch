@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- HTML pages that declare their charset only in a `<meta>` tag (no charset in the
+  `Content-Type` header) came out garbled; they are now decoded with the meta charset.
+
 ## [0.1.6] - 2026-12-27
 
 ### Added
