@@ -201,6 +201,8 @@ allows 60 requests per hour and repo mode spends 4. `GITHUB_TOKEN` or `GH_TOKEN`
 - 404 is never retried;
 - `robots.txt` is respected when crawling (`--ignore-robots` only with the site owner's OK);
 - one thing to know: requests carry a desktop Chrome `User-Agent`, not the name of this tool.
+  Pass `--user-agent "acme-docs/1.0"` to send your own instead; it applies to every request of
+  the run, including `robots.txt`, `llms.txt` and sitemaps.
 
 ## Limitations
 

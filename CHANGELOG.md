@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `--user-agent` to choose the `User-Agent` header sent with every request (default unchanged:
+  desktop Chrome).
+
 ### Fixed
 - HTML pages that declare their charset only in a `<meta>` tag (no charset in the
   `Content-Type` header) came out garbled; they are now decoded with the meta charset.

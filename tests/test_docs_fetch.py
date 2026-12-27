@@ -22,7 +22,7 @@ import docs_fetch as df  # noqa: E402
 
 DELAY = 0.25
 N = 12
-STATE = {"hits": collections.Counter(), "live": 0, "peak": 0}
+STATE = {"hits": collections.Counter(), "live": 0, "peak": 0, "agents": []}
 LOCK = threading.Lock()
 
 
@@ -87,6 +87,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
         with LOCK:
+            STATE["agents"].append(self.headers.get("User-Agent"))
             STATE["hits"][path] += 1
             n = STATE["hits"][path]
         base = "http://%s" % self.headers.get("Host")
@@ -185,6 +186,7 @@ class DocsFetchTest(unittest.TestCase):
 
     def run_main(self, name, args, fetcher_class=df.Fetcher):
         STATE["hits"].clear()
+        STATE["agents"].clear()
         STATE["peak"] = 0
         out = io.StringIO()
         t = time.monotonic()
@@ -231,6 +233,17 @@ class DocsFetchTest(unittest.TestCase):
         self.assertTrue(all(("URL: %s%s" % (self.base, p)) in everything for p in pages))
         self.assertEqual(everything.count("\n# ["), N + 2)
         self.assertTrue(all({"url", "title", "chars", "date", "status"} <= set(i) for i in idx.values()))
+
+    def test_user_agent_option_applies_to_every_request(self):
+        rc, _, idx, _, _ = self.run_main("ua_custom", ["--url", self.base + "/d/", "--depth", "1",
+                                                      "--user-agent", "acme-docs/1.0"])
+        self.assertEqual(rc, 0)
+        self.assertTrue(STATE["agents"])
+        self.assertEqual(set(STATE["agents"]), {"acme-docs/1.0"})
+        rc, _, idx, _, _ = self.run_main("ua_default", ["--url", self.base + "/d/", "--depth", "1"])
+        self.assertEqual(rc, 0)
+        self.assertTrue(STATE["agents"])
+        self.assertEqual(set(STATE["agents"]), {df.UA})
 
     def test_meta_charset_when_header_has_none(self):
         b = df.Fetcher(connections=1, backoff=0.0, robots=False)
