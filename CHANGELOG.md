@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `--user-agent` to choose the `User-Agent` header sent with every request (default unchanged:
+  desktop Chrome).
+
 ## [0.1.6] - 2026-12-27
 
 ### Added
