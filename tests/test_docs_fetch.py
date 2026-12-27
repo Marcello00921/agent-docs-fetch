@@ -351,7 +351,6 @@ class DocsFetchTest(unittest.TestCase):
     def test_second_try_stops_after_three_misses(self):
         b = df.Fetcher(connections=1, backoff=0.0)
         STATE["hits"].clear()
-        STATE["agents"].clear()
         for i in range(6):
             self.assertEqual(b.page("%s/t/gone%d" % (self.base, i))["status"], "failed")
         self.assertEqual([STATE["hits"]["/t/gone%d" % i] for i in range(6)], [2, 2, 2, 1, 1, 1])
