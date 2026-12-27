@@ -119,10 +119,11 @@ def _decompress(body, enc):
 
 
 class Fetcher:
-    def __init__(self, connections=8, retries=4, backoff=1.0, timeout=30.0, robots=True):
+    def __init__(self, connections=8, retries=4, backoff=1.0, timeout=30.0, robots=True, user_agent=None):
         self.connections = max(1, connections)
         self.retries, self.backoff, self.timeout = max(1, retries), backoff, timeout
         self.robots_on = robots
+        self.user_agent = user_agent or UA
         self.lock = threading.Lock()
         self.pause = {}                      # host -> monotonic time to wait until (429)
         self.robots = {}                     # "scheme://host" -> RobotFileParser | None
@@ -145,7 +146,7 @@ class Fetcher:
 
     def get(self, url, accept=None, retries=None):
         host = urllib.parse.urlsplit(url).netloc.lower()
-        h = {"User-Agent": UA, "Accept-Encoding": "gzip", "Accept": accept or "*/*"}
+        h = {"User-Agent": self.user_agent, "Accept-Encoding": "gzip", "Accept": accept or "*/*"}
         if self.token and url.startswith("https://api.github.com/"):
             h["Authorization"] = "Bearer " + self.token
         top = retries or self.retries
@@ -1027,6 +1028,7 @@ def main(argv=None, fetcher_class=Fetcher):
     ap.add_argument("--commits", type=int, default=30)
     ap.add_argument("--issues", type=int, default=30)
     ap.add_argument("--out", help="output folder (default ./docs_fetch/<domain>_<YYYY-MM-DD>)")
+    ap.add_argument("--user-agent", help="User-Agent header for every request (default: desktop Chrome)")
     ap.add_argument("--ignore-robots", action="store_true", help="ignore robots.txt (only with the site owner's OK)")
     a = ap.parse_args(argv)
     if not (a.url or a.list or a.repo or a.split_only):
@@ -1054,7 +1056,8 @@ def main(argv=None, fetcher_class=Fetcher):
               % a.prefix)
         return 3
     t0 = time.monotonic()
-    b = fetcher_class(a.connections, a.retries, a.backoff, a.timeout, robots=not a.ignore_robots)
+    b = fetcher_class(a.connections, a.retries, a.backoff, a.timeout, robots=not a.ignore_robots,
+                      user_agent=a.user_agent)
     log, meta, today = [], {}, dt.date.today().isoformat()
     if a.repo:
         if not re.fullmatch(r"[\w.-]+/[\w.-]+", a.repo):
