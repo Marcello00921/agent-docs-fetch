@@ -92,6 +92,10 @@ class Resp:
 
     def text(self):
         m = re.search(r"charset=([\w-]+)", self.headers.get("content-type", ""), re.I)
+        if not m and self.ctype in ("text/html", "application/xhtml+xml"):
+            head = self.body[:1024].decode("ascii", errors="ignore")
+            m = (re.search(r"<meta[^>]+charset\s*=\s*[\"']?([\w-]+)", head, re.I)
+                 or re.search(r"<meta[^>]+content\s*=\s*[\"'][^\"']*charset=([\w-]+)", head, re.I))
         try:
             return self.body.decode(m.group(1) if m else "utf-8", errors="replace")
         except LookupError:
