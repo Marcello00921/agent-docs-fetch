@@ -11,6 +11,9 @@ All notable changes to this project are listed here. The format follows
   desktop Chrome).
 
 ### Fixed
+- Pages that declare `iso-8859-1`, `latin1` or `us-ascii` (in the header or a `<meta>` tag)
+  lost their curly quotes and dashes to invisible control characters; those labels are now
+  decoded as `windows-1252`, as browsers do. Other charsets, `iso-8859-15` included, are unchanged.
 - HTML pages that declare their charset only in a `<meta>` tag (no charset in the
   `Content-Type` header) came out garbled; they are now decoded with the meta charset.
   A UTF-8 byte order mark, or a `<meta>` that says UTF-16, still means UTF-8.

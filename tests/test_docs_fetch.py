@@ -255,6 +255,19 @@ class DocsFetchTest(unittest.TestCase):
         r = b.get(self.base + "/c/header-wins")      # header charset wins over <meta>
         self.assertNotIn("déjà", r.text())
 
+    def test_latin1_labels_decode_as_windows_1252(self):
+        body = b"\x93quoted\x94 \x96 d\xe9j\xe0"      # curly quotes, en dash, déjà
+        want = "\u201cquoted\u201d \u2013 d\u00e9j\u00e0"
+        for name in ("iso-8859-1", "ISO-8859-1", "latin1", "Latin1", "us-ascii", "US-ASCII"):
+            r = df.Resp("http://x/", 200, {"content-type": "text/html; charset=" + name}, body)
+            self.assertEqual(r.text(), want, name)                     # from the header
+            page = b'<html><head><meta charset="' + name.encode() + b'"></head><p>' + body
+            r = df.Resp("http://x/", 200, {"content-type": "text/html"}, page)
+            self.assertIn(want, r.text(), name)                        # from the <meta> tag
+        # iso-8859-15 is a different encoding and keeps its own mapping (\xa4 is the euro sign).
+        r = df.Resp("http://x/", 200, {"content-type": "text/html; charset=iso-8859-15"}, b"5 \xa4")
+        self.assertEqual(r.text(), "5 \u20ac")
+
     def test_meta_charset_that_cannot_be_right_keeps_utf8(self):
         page = '<html><head><meta charset="%s"></head><p>d\u00e9j\u00e0 vu</p></html>'
         for name, bom in (("utf-16", b""), ("UTF-16LE", b""), ("idna", b""), ("iso-8859-1", b"\xef\xbb\xbf")):
