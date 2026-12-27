@@ -261,6 +261,28 @@ class DocsFetchTest(unittest.TestCase):
             r = df.Resp("http://x/", 200, {"content-type": "text/html"}, bom + (page % name).encode("utf-8"))
             self.assertIn("d\u00e9j\u00e0 vu", r.text(), name)
 
+    def test_legacy_charset_labels_use_windows_1252(self):
+        body = b"\x93quoted\x94 \x96 d\xe9j\xe0"
+        expected = "\u201cquoted\u201d \u2013 d\u00e9j\u00e0"
+        for label in ("iso-8859-1", "latin1", "us-ascii", "ISO-8859-1", "LaTiN1", "US-ASCII"):
+            with self.subTest(label=label, source="header"):
+                response = df.Resp("http://x/", 200,
+                                   {"content-type": "text/html; charset=" + label}, body)
+                self.assertEqual(expected, response.text())
+            with self.subTest(label=label, source="meta"):
+                meta = ('<meta charset="%s">' % label).encode("ascii")
+                response = df.Resp("http://x/", 200, {"content-type": "text/html"}, meta + body)
+                self.assertEqual(meta.decode("ascii") + expected, response.text())
+
+    def test_iso_8859_15_charset_is_not_remapped(self):
+        body = b"price: 10 \xa4"
+        expected = "price: 10 \u20ac"
+        response = df.Resp("http://x/", 200, {"content-type": "text/html; charset=iso-8859-15"}, body)
+        self.assertEqual(expected, response.text())
+        meta = b'<meta charset="iso-8859-15">'
+        response = df.Resp("http://x/", 200, {"content-type": "text/html"}, meta + body)
+        self.assertEqual(meta.decode("ascii") + expected, response.text())
+
     def test_crawl_depth_robots_and_html_cleanup(self):
         rc, _, idx, _, dest = self.run_main("d2", ["--url", self.base + "/d/", "--depth", "2"])
         oks = sorted(u for u, i in idx.items() if i["status"] == "ok")
