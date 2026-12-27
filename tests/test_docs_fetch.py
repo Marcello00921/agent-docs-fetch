@@ -77,6 +77,13 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def send_bytes(self, status, data, ctype):
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
         with LOCK:
@@ -96,6 +103,15 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, "<?xml version=\"1.0\"?><urlset><url><loc>%s/k/docs/a</loc></url>"
                              "<url><loc>%s/k/docs/b</loc></url><url><loc>%s/k/blog/x</loc></url></urlset>"
                              % (base, base, base), "application/xml")
+        if path.startswith("/c/"):           # charset only in <meta>, body is iso-8859-1 bytes
+            meta = {"meta": '<meta charset="iso-8859-1">',
+                    "http-equiv": '<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">',
+                    "unknown": '<meta charset="no-such-charset">',
+                    "header-wins": '<meta charset="iso-8859-1">'}[path[3:]]
+            ctype = "text/html; charset=utf-8" if path == "/c/header-wins" else "text/html"
+            body = ("<html><head>%s</head><body><main><h1>Caf\xe9</h1>"
+                    "<p>d\xe9j\xe0 vu</p></main></body></html>" % meta)
+            return self.send_bytes(200, body.encode("iso-8859-1"), ctype)
         if path == "/a/llms.txt":
             items = "\n".join("- [Page %d](%s/a/p%d.md): part %d" % (i, base, i, i) for i in range(1, N + 1))
             return self.send(200, "# Doc A\n\n## Pages\n\n%s\n- [Limit](/a/limit.md)\n- [Broken](/a/broken.md)\n"
@@ -215,6 +231,16 @@ class DocsFetchTest(unittest.TestCase):
         self.assertTrue(all(("URL: %s%s" % (self.base, p)) in everything for p in pages))
         self.assertEqual(everything.count("\n# ["), N + 2)
         self.assertTrue(all({"url", "title", "chars", "date", "status"} <= set(i) for i in idx.values()))
+
+    def test_meta_charset_when_header_has_none(self):
+        b = df.Fetcher(connections=1, backoff=0.0, robots=False)
+        for name in ("meta", "http-equiv"):
+            r = b.get(self.base + "/c/" + name)
+            self.assertIn("déjà vu", r.text(), name)
+        r = b.get(self.base + "/c/unknown")          # unknown charset falls back to UTF-8
+        self.assertIn("vu", r.text())
+        r = b.get(self.base + "/c/header-wins")      # header charset wins over <meta>
+        self.assertNotIn("déjà", r.text())
 
     def test_crawl_depth_robots_and_html_cleanup(self):
         rc, _, idx, _, dest = self.run_main("d2", ["--url", self.base + "/d/", "--depth", "2"])
