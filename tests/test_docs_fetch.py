@@ -521,6 +521,26 @@ class ListTest(unittest.TestCase):
                       b"<li></li></ul><p>After</p></body>")
         self.assertEqual([x for x in t.split("\n") if x], ["- Inner", "## Head", "Body", "After"])
 
+    def test_ordered_and_unordered_list_markers(self):
+        t = self.text(b"<body><ol><li>Install</li><li><p>Log in</p></li></ol>"
+                      b"<ul><li>Other</li></ul><ol><li>Restart</li></ol></body>")
+        self.assertEqual([x for x in t.split("\n") if x], ["1. Install", "2. Log in", "- Other", "1. Restart"])
+
+    def test_ordered_list_start(self):
+        for attr, first in ((b' start="4"', 4), (b' start="0"', 0), (b' start="-2"', -2),
+                            (b' start="bogus"', 1), (b' start="1_0"', 1), (b' start', 1)):
+            with self.subTest(attr=attr):
+                t = self.text(b"<body><ol" + attr + b"><li>First</li><li>Second</li></ol></body>")
+                self.assertEqual([x for x in t.split("\n") if x],
+                                 ["%d. First" % first, "%d. Second" % (first + 1)])
+
+    def test_nested_ordered_and_unordered_lists_keep_their_counts(self):
+        t = self.text(b'<body><ol start="4"><li>Outer<ul><li>Bullet</li></ul>'
+                      b'<ol start="8"><li><p>Nested</p></li><li>Again</li></ol></li>'
+                      b'<li>Next outer</li></ol><ul><li>After</li></ul></body>')
+        self.assertEqual([x for x in t.split("\n") if x],
+                         ["4. Outer", "- Bullet", "8. Nested", "9. Again", "5. Next outer", "- After"])
+
     def test_code_link_and_image_items_keep_their_content(self):
         t = self.text(b'<body><ul><li><p><a href="/a">Link</a></p></li><li><p><img alt="Pic" src="p.png"></p></li>'
                       b"<li><pre>-\n  x = 1</pre></li></ul><p>After</p></body>")

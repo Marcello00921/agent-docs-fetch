@@ -392,6 +392,7 @@ class _Text(HTMLParser):
         self.chrome, self.cut = chrome, []   # cut: [tag, open tags of that name] of the chrome being skipped
         self.bullet = None                   # index in out of a list marker still waiting for its text
         self.tables = []                     # open <table>s, innermost last
+        self.lists = []                      # [tag, next number or None], innermost last
 
     def _drop_bullet(self):
         """The item opened with a heading or another list, or was empty: no lone '-' line."""
@@ -489,6 +490,15 @@ class _Text(HTMLParser):
             self.tables.append({"start": len(self.out), "rows": [], "cell": None, "plain": False})
         elif self.tables:
             self._table_tag(t, a)
+        if t == "ol":
+            start = (a.get("start") or "").strip()
+            try:
+                number = int(start) if re.fullmatch(r"[+-]?[0-9]+", start) else 1
+            except ValueError:
+                number = 1
+            self.lists.append([t, number])
+        elif t == "ul":
+            self.lists.append([t, None])
         if re.fullmatch(r"h[1-6]", t):
             self._drop_bullet()
             self.out.append("\n\n" + "#" * int(t[1]) + " ")
@@ -498,7 +508,11 @@ class _Text(HTMLParser):
         elif t == "li":
             self._drop_bullet()
             self.bullet = len(self.out)
-            self.out.append("\n- ")
+            if self.lists and self.lists[-1][0] == "ol":
+                self.out.append("\n%d. " % self.lists[-1][1])
+                self.lists[-1][1] += 1
+            else:
+                self.out.append("\n- ")
         elif t == "pre":
             self.bullet = None
             self.out.append("\n```\n")
@@ -536,6 +550,8 @@ class _Text(HTMLParser):
                 self._drop_bullet()
                 self._end_table()
                 return
+        if t in ("ol", "ul") and self.lists and self.lists[-1][0] == t:
+            self.lists.pop()
         if t == "pre":
             self.out.append("\n```\n")
             self.pre = max(0, self.pre - 1)
