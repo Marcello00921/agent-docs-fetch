@@ -900,6 +900,20 @@ def fetch_repo(b, owner, name, n_commits, n_issues, log):
     return res
 
 
+def _cap_seeds(u, urls, max_pages, log):
+    """Return [u] + urls deduplicated in order, capped at max_pages."""
+    seeds, seen = [], set()
+    for x in [u] + urls:
+        k = _key(x)
+        if k not in seen:
+            seen.add(k)
+            seeds.append(x)
+    if len(seeds) > max_pages:
+        log.append("--max-pages %d: %d of %d pages left out" % (max_pages, len(seeds) - max_pages, len(seeds)))
+        seeds = seeds[:max_pages]
+    return seeds
+
+
 # ───────────────────────── orchestrate, write, summarize ─────────────────────────
 def crawl(b, seeds, scopes, depth, max_pages, lastmod):
     seen = {_key(u) for u in seeds}
@@ -1075,6 +1089,9 @@ def main(argv=None, fetcher_class=Fetcher):
     if a.split_tokens is not None and a.split_tokens < MIN_SPLIT_TOKENS:
         print("--split-tokens must be at least %d" % MIN_SPLIT_TOKENS)
         return 3
+    if a.max_pages < 1:
+        print("--max-pages must be at least 1")
+        return 3
     if a.split_only:
         if not a.split_tokens:
             print("--split-only needs --split-tokens N")
@@ -1130,7 +1147,8 @@ def main(argv=None, fetcher_class=Fetcher):
         domain = p.netloc.lower()
         urls, meta = discover(b, u, prefix, log)
         if urls:
-            results = crawl(b, [u] + urls, [(domain, prefix)], 0, a.max_pages + 1, meta.get("sitemap_lastmod", {}))
+            seeds = _cap_seeds(u, urls, a.max_pages, log)
+            results = crawl(b, seeds, [(domain, prefix)], 0, a.max_pages, meta.get("sitemap_lastmod", {}))
         else:
             depth = 2 if a.depth is None else a.depth
             log.append("links from %s down to depth %d" % (prefix, depth))
