@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- `--max-pages` now includes the start page and limits downloads from `llms.txt`,
+  `llms-full.txt` and sitemaps. The discovery log reports how many pages were left out.
+
 ## [0.1.7] - 2026-12-28
 
 ### Added

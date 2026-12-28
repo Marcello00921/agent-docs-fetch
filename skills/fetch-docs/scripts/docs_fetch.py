@@ -1036,7 +1036,8 @@ def main(argv=None, fetcher_class=Fetcher):
     ap.add_argument("--retries", type=int, default=4, help="per URL, on 429/5xx/network error")
     ap.add_argument("--backoff", type=float, default=1.0, help="base retry wait, doubles each attempt (s)")
     ap.add_argument("--timeout", type=float, default=30.0)
-    ap.add_argument("--max-pages", type=int, default=3000)
+    ap.add_argument("--max-pages", type=int, default=3000,
+                    help="page limit for --url, including the start page (default: 3000)")
     ap.add_argument("--commits", type=int, default=30)
     ap.add_argument("--issues", type=int, default=30)
     ap.add_argument("--out", help="output folder (default ./docs_fetch/<domain>_<YYYY-MM-DD>)")
@@ -1045,6 +1046,9 @@ def main(argv=None, fetcher_class=Fetcher):
     a = ap.parse_args(argv)
     if not (a.url or a.list or a.repo or a.split_only):
         ap.print_usage()
+        return 3
+    if a.url and a.max_pages < 1:
+        print("--max-pages must be at least 1")
         return 3
     if a.split_tokens is not None and a.split_tokens < MIN_SPLIT_TOKENS:
         print("--split-tokens must be at least %d" % MIN_SPLIT_TOKENS)
@@ -1104,7 +1108,13 @@ def main(argv=None, fetcher_class=Fetcher):
         domain = p.netloc.lower()
         urls, meta = discover(b, u, prefix, log)
         if urls:
-            results = crawl(b, [u] + urls, [(domain, prefix)], 0, a.max_pages + 1, meta.get("sitemap_lastmod", {}))
+            # An index can list the start page again. Count it only once, before trimming.
+            seeds = list(dict.fromkeys([u] + urls))
+            if len(seeds) > a.max_pages:
+                log.append("--max-pages %d: %d of %d pages left out" %
+                           (a.max_pages, len(seeds) - a.max_pages, len(seeds)))
+                seeds = seeds[:a.max_pages]
+            results = crawl(b, seeds, [(domain, prefix)], 0, a.max_pages, meta.get("sitemap_lastmod", {}))
         else:
             depth = 2 if a.depth is None else a.depth
             log.append("links from %s down to depth %d" % (prefix, depth))

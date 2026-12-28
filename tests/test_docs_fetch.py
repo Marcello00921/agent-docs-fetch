@@ -308,6 +308,30 @@ class DocsFetchTest(unittest.TestCase):
         rc, _, _, _, _ = self.run_main("v", ["--url", self.base + "/empty/"])
         self.assertEqual(rc, 2)
 
+    def test_max_pages_must_leave_room_for_the_start_page(self):
+        rc, lines, _, _, _ = self.run_main("zero", ["--url", self.base + "/s/", "--max-pages", "0"])
+        self.assertEqual(rc, 3)
+        self.assertIn("--max-pages must be at least 1", lines)
+        self.assertFalse(STATE["hits"])
+
+    def test_max_pages_counts_the_start_page_and_keeps_index_order(self):
+        rc, lines, idx, _, _ = self.run_main("capped", ["--url", self.base + "/s/", "--max-pages", "2"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(list(idx), ["/s/", "/s/one"])
+        self.assertEqual(STATE["hits"]["/s/two"], 0)
+        self.assertIn("discovery: --max-pages 2: 1 of 3 pages left out", [line.strip() for line in lines])
+
+    def test_repeated_start_page_does_not_use_an_extra_slot(self):
+        rc, lines, idx, _, _ = self.run_main("room", ["--url", self.base + "/s/two", "--max-pages", "2"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(list(idx), ["/s/two", "/s/one"])
+        self.assertFalse(any("left out" in line for line in lines))
+
+    def test_max_pages_one_fetches_only_the_start_page_from_llms_txt(self):
+        _, _, idx, _, _ = self.run_main("one", ["--url", self.base + "/a/", "--max-pages", "1"])
+        self.assertEqual(list(idx), ["/a/"])
+        self.assertEqual(STATE["hits"]["/a/p1.md"], 0)
+
     def test_sitemap_with_only_the_start_page_falls_back_to_links(self):
         """Read the Docs sitemaps list just /en/latest/: that is not an index, follow the links."""
         rc, lines, idx, _, _ = self.run_main("r", ["--url", self.base + "/r/"])
