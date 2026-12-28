@@ -2,6 +2,7 @@
 """Tests for docs_fetch against a local fake HTTP server (no network). Run: python -m unittest"""
 import collections
 import contextlib
+import email.utils
 import io
 import json
 import os
@@ -15,6 +16,7 @@ import time
 import unittest
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -69,11 +71,13 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def send(self, status, body, ctype="text/html; charset=utf-8"):
+    def send(self, status, body, ctype="text/html; charset=utf-8", headers=None):
         data = body.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(data)
 
@@ -113,6 +117,14 @@ class H(BaseHTTPRequestHandler):
             body = ("<html><head>%s</head><body><main><h1>Caf\xe9</h1>"
                     "<p>d\xe9j\xe0 vu</p></main></body></html>" % meta)
             return self.send_bytes(200, body.encode("iso-8859-1"), ctype)
+        if path.startswith("/retry/"):      # 503 once, with a Retry-After in the shape named
+            if n > 1:
+                return self.send(200, "ok", "text/plain")
+            ra = {"date": email.utils.formatdate(time.time() + 30, usegmt=True),
+                  "past": email.utils.formatdate(time.time() - 30, usegmt=True),
+                  "far": email.utils.formatdate(time.time() + 3600, usegmt=True),
+                  "garbage": "soon"}[path[len("/retry/"):]]
+            return self.send(503, "busy", "text/plain", {"Retry-After": ra})
         if path == "/a/llms.txt":
             items = "\n".join("- [Page %d](%s/a/p%d.md): part %d" % (i, base, i, i) for i in range(1, N + 1))
             return self.send(200, "# Doc A\n\n## Pages\n\n%s\n- [Limit](/a/limit.md)\n- [Broken](/a/broken.md)\n"
@@ -208,6 +220,19 @@ class DocsFetchTest(unittest.TestCase):
     def retried_429(idx):
         lim = idx.get("/a/limit.md", {})
         return lim.get("status") == "ok" and lim.get("attempts") == 3 and STATE["hits"]["/a/limit.md"] == 3
+
+    def test_retry_after_http_date(self):
+        # the wait handed to time.sleep on a 503, without waiting for real
+        cases = {"/retry/date": (25, 30), "/retry/past": (0, 0),
+                 "/retry/far": (60, 60), "/retry/garbage": (0, 1)}
+        for path, (lo, hi) in cases.items():
+            STATE["hits"].pop(path, None)
+            waits = []
+            with mock.patch.object(df.time, "sleep", side_effect=waits.append):
+                r = df.Fetcher(retries=2, backoff=0.05).get(self.base + path)
+            self.assertEqual(r.status, 200, path)
+            self.assertEqual(len(waits), 1, path)
+            self.assertTrue(lo <= waits[0] <= hi, (path, waits))
 
     def test_llms_txt_parallel_retry_and_output(self):
         rc, lines, idx, secs, dest = self.llms_run()

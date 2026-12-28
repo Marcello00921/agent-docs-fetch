@@ -34,6 +34,7 @@ or GH_TOKEN is used if set. Issue comments are not fetched (one request per issu
 import argparse
 import collections
 import datetime as dt
+import email.utils
 import gzip
 import hashlib
 import html as htmllib
@@ -188,9 +189,18 @@ class Fetcher:
             if not self.should_retry(r.status) or n == top:
                 return r
             wait = self.backoff * (2 ** (n - 1)) * (1 + 0.25 * random.random())
-            ra = r.headers.get("retry-after", "")
-            if re.fullmatch(r"\s*\d+(\.\d+)?\s*", ra or ""):
+            ra = (r.headers.get("retry-after") or "").strip()
+            if re.fullmatch(r"\d+(\.\d+)?", ra):
                 wait = min(float(ra), 60.0)
+            elif ra:  # an HTTP date (RFC 9110 10.2.3), waited for like the same seconds
+                try:
+                    when = email.utils.parsedate_to_datetime(ra)
+                except (TypeError, ValueError):  # TypeError on Python 3.8/3.9, ValueError after
+                    when = None
+                if when is not None:
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=dt.timezone.utc)
+                    wait = min(max((when - dt.datetime.now(dt.timezone.utc)).total_seconds(), 0.0), 60.0)
             if r.status == 429:              # the whole host waits, not only this request
                 with self.lock:
                     self.pause[host] = max(self.pause.get(host, 0.0), time.monotonic() + wait)
