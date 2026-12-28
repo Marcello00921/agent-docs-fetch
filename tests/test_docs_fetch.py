@@ -350,6 +350,7 @@ class DocsFetchTest(unittest.TestCase):
             self.assertEqual(df.main([]), 3)
             self.assertEqual(df.main(["--repo", "not-a-repo"]), 3)
             self.assertEqual(df.main(["--url", "x", "--prefix", "C:/Program Files/Git/docs/"]), 3)
+            self.assertEqual(df.main(["--url", "x", "--max-pages", "0"]), 3)
 
     # ── a broken link never takes the run down ──
     BROKEN = "see http://[::1]:8080/a and [x](http://[oops) and http://h/b"
@@ -439,6 +440,40 @@ class DocsFetchTest(unittest.TestCase):
         self.assertGreater(len(files), 1)
         self.assertTrue(any(re.match(r"^  split: \d+ parts of at most 500 tokens", x) for x in lines), lines)
         self.assertRegex(lines[-1], r"^\d+ pages, 2 failed")
+
+    def test_max_pages_caps_indexed_llms_and_sitemap(self):
+        rc, lines, idx, _, _ = self.run_main("max_llms", ["--url", self.base + "/a/", "--max-pages", "5"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(list(idx), ["/a/", "/a/p1.md", "/a/p2.md", "/a/p3.md", "/a/p4.md"])
+        self.assertEqual(STATE["hits"]["/a/p5.md"], 0)
+        self.assertEqual(STATE["hits"]["/a/limit.md"], 0)
+        self.assertTrue(any(x.strip() == "discovery: --max-pages 5: 11 of 16 pages left out" for x in lines), lines)
+        self.assertRegex(lines[-1], r"^5 pages, 0 failed")
+
+        # When --url is itself inside the index, keep it once and keep the rest in index order.
+        rc, lines, idx, _, _ = self.run_main("max_in", ["--url", self.base + "/a/p3.md", "--max-pages", "4"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(list(idx), ["/a/p3.md", "/a/p1.md", "/a/p2.md", "/a/p4.md"])
+        self.assertTrue(any(x.strip() == "discovery: --max-pages 4: 11 of 15 pages left out" for x in lines), lines)
+
+        # Sitemaps also respect --max-pages when smaller, and are untouched when the limit is larger.
+        rc, lines, idx, _, _ = self.run_main("max_sm", ["--url", self.base + "/s/", "--max-pages", "2"])
+        self.assertEqual((rc, list(idx)), (0, ["/s/", "/s/one"]))
+        self.assertEqual(STATE["hits"]["/s/two"], 0)
+        self.assertTrue(any(x.strip() == "discovery: --max-pages 2: 1 of 3 pages left out" for x in lines), lines)
+
+        rc, lines, idx, _, _ = self.run_main("max_big", ["--url", self.base + "/s/", "--max-pages", "10"])
+        self.assertEqual((rc, sorted(idx)), (0, ["/s/", "/s/one", "/s/two"]))
+        self.assertFalse(any("left out" in x for x in lines), lines)
+
+    def test_negative_control_uncapped_index_ignores_max_pages(self):
+        real_cap = df._cap_seeds
+        df._cap_seeds = lambda u, urls, max_pages, log: [u] + urls
+        try:
+            _, _, idx, _, _ = self.run_main("max_nc", ["--url", self.base + "/a/", "--max-pages", "5"])
+        finally:
+            df._cap_seeds = real_cap
+        self.assertGreater(len(idx), 5)
 
 
 def _fake_all(pages):
