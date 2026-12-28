@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- A `Retry-After` header given as an HTTP date (instead of a number of seconds) was ignored
+  and the retry went out after the normal backoff; the date is now waited for, with the
+  same 60 second cap, and a date in the past means no wait.
+
 ## [0.1.7] - 2026-12-28
 
 ### Added
