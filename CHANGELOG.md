@@ -6,11 +6,6 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-- `--max-pages` now caps indexed downloads (`llms.txt`, `llms-full.txt` and sitemaps) at N pages
-  while keeping the `--url` page first and preserving index order, and logs a `discovery:` line
-  with both counts when pages are left out.
-
 ## [0.1.7] - 2026-12-28
 
 ### Added
