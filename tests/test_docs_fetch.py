@@ -123,7 +123,8 @@ class H(BaseHTTPRequestHandler):
             ra = {"date": email.utils.formatdate(time.time() + 30, usegmt=True),
                   "past": email.utils.formatdate(time.time() - 30, usegmt=True),
                   "far": email.utils.formatdate(time.time() + 3600, usegmt=True),
-                  "garbage": "soon"}[path[len("/retry/"):]]
+                  "garbage": "soon",
+                  "absurd": "Fri, 31 Dec 99999999999999999999 23:59:59 GMT"}[path[len("/retry/"):]]
             return self.send(503, "busy", "text/plain", {"Retry-After": ra})
         if path == "/a/llms.txt":
             items = "\n".join("- [Page %d](%s/a/p%d.md): part %d" % (i, base, i, i) for i in range(1, N + 1))
@@ -224,7 +225,7 @@ class DocsFetchTest(unittest.TestCase):
     def test_retry_after_http_date(self):
         # the wait handed to time.sleep on a 503, without waiting for real
         cases = {"/retry/date": (25, 30), "/retry/past": (0, 0),
-                 "/retry/far": (60, 60), "/retry/garbage": (0, 1)}
+                 "/retry/far": (60, 60), "/retry/garbage": (0, 1), "/retry/absurd": (0, 1)}
         for path, (lo, hi) in cases.items():
             STATE["hits"].pop(path, None)
             waits = []

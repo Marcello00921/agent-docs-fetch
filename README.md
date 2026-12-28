@@ -12,9 +12,9 @@ miss a page. Here one command gets the pages in parallel and lists any that fail
 One Python file, standard library only, Python 3.8+. No API key. It does not run JavaScript (see
 [Limitations](#limitations)).
 
-Guides: [Claude Code WebFetch errors](https://marcello00921.github.io/claude-code-webfetch-errors/)
+Guides: [Claude Code WebFetch errors](https://marcellozamproni.com/claude-code-webfetch-errors/)
 ("Unable to verify domain is safe", 403, wildcard rules) and
-["File content exceeds maximum allowed tokens (25000)"](https://marcello00921.github.io/claude-code-file-content-exceeds-maximum-tokens/)
+["File content exceeds maximum allowed tokens (25000)"](https://marcellozamproni.com/claude-code-file-content-exceeds-maximum-tokens/)
 (read a big file, such as a fetched docs dump, in pages or by search).
 
 ## Install

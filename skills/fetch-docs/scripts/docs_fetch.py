@@ -195,7 +195,7 @@ class Fetcher:
             elif ra:  # an HTTP date (RFC 9110 10.2.3), waited for like the same seconds
                 try:
                     when = email.utils.parsedate_to_datetime(ra)
-                except (TypeError, ValueError):  # TypeError on Python 3.8/3.9, ValueError after
+                except (TypeError, ValueError, OverflowError):  # TypeError on 3.8/3.9, ValueError after; OverflowError: absurd year
                     when = None
                 if when is not None:
                     if when.tzinfo is None:

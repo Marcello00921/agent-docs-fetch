@@ -10,6 +10,10 @@ All notable changes to this project are listed here. The format follows
 - A `Retry-After` header given as an HTTP date (instead of a number of seconds) was ignored
   and the retry went out after the normal backoff; the date is now waited for, with the
   same 60 second cap, and a date in the past means no wait.
+- HTML ordered lists keep their step numbers, including nested lists and custom start values.
+- `--max-pages` now caps indexed downloads (`llms.txt`, `llms-full.txt` and sitemaps) at N pages
+  while keeping the `--url` page first and preserving index order, and logs a `discovery:` line
+  with both counts when pages are left out.
 
 ## [0.1.7] - 2026-12-28
 
