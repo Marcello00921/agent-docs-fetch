@@ -44,6 +44,7 @@ import os
 import random
 import re
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -1060,6 +1061,17 @@ def _print_split(made, tokens, chars):
                                       "{:,}".format(big // CHARS_PER_TOKEN)))
 
 
+def _undo_git_bash(prefix):
+    """Git Bash turns the argument "/docs/en/" into "C:/Program Files/Git/docs/en/". Ask its own cygpath for the original."""
+    try:
+        r = subprocess.run(["cygpath", "-u", prefix], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    path = r.stdout.decode("utf-8", "replace").strip()
+    # "/c/..." is a real Windows folder that somebody typed, not a converted site path
+    return path if r.returncode == 0 and re.match(r"/(?![A-Za-z]/)", path) else None
+
+
 def main(argv=None, fetcher_class=Fetcher):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     g = ap.add_mutually_exclusive_group()
@@ -1106,10 +1118,12 @@ def main(argv=None, fetcher_class=Fetcher):
         _print_split(made, a.split_tokens, len(all_md))
         return 0 if made else 2
     if a.prefix and re.match(r"^[A-Za-z]:[\\/]", a.prefix):
-        # Git Bash (MSYS) rewrites "/docs/en/" into "C:/Program Files/Git/docs/en/"
-        print("--prefix became a Windows path (%s): Git Bash converted it. Run with MSYS_NO_PATHCONV=1 in front."
-              % a.prefix)
-        return 3
+        original = _undo_git_bash(a.prefix)
+        if original is None:
+            print("--prefix must be a path on the site, such as /docs/en/, not a Windows path (%s). If Git Bash "
+                  "converted it, run with MSYS_NO_PATHCONV=1 in front." % a.prefix)
+            return 3
+        a.prefix = original
     t0 = time.monotonic()
     b = fetcher_class(a.connections, a.retries, a.backoff, a.timeout, robots=not a.ignore_robots,
                       user_agent=a.user_agent)

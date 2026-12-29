@@ -20,7 +20,7 @@ output folder.
 
 1. **Pick the scope.** Give the URL of the smallest section that covers the task, ending in `/`.
    Only pages under that path are kept. To start at one page and keep a wider path, add
-   `--prefix /that/path/` (in Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of the command).
+   `--prefix /that/path/`.
 
 2. **Download.** Use `python3`, or `python` on Windows. Replace `<skill>` with this skill's folder.
 

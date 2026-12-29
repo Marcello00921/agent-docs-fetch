@@ -31,6 +31,13 @@ pip install git+https://github.com/Marcello00921/agent-docs-fetch.git
 docs-fetch --help
 ```
 
+If your system has no `pip`, or refuses to install outside a virtual environment, and you have
+[uv](https://docs.astral.sh/uv/), run it without installing. Put your options after `docs-fetch`:
+
+```sh
+uvx --from git+https://github.com/Marcello00921/agent-docs-fetch.git docs-fetch --help
+```
+
 From a clone of this repository: `pip install .`
 
 Or install nothing: copy `docs_fetch.py` anywhere and run `python docs_fetch.py ...`.
@@ -217,8 +224,8 @@ allows 60 requests per hour and repo mode spends 4. `GITHUB_TOKEN` or `GH_TOKEN`
 - **Repo mode reads issue and PR bodies, not their comments**, and only `docs/` plus root files,
   not the source code.
 - **Pages behind a login are out of scope.** The tool sends no cookies.
-- On Windows Git Bash, a `--prefix` like `/docs/en/` is rewritten into a Windows path by MSYS.
-  The tool detects this and asks you to run with `MSYS_NO_PATHCONV=1`.
+- Git Bash on Windows rewrites a `--prefix` like `/docs/en/` into a Windows path. The tool turns it
+  back; if it cannot, it says so and asks you to run with `MSYS_NO_PATHCONV=1`.
 
 ## Tests
 

@@ -375,7 +375,7 @@ class DocsFetchTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(df.main([]), 3)
             self.assertEqual(df.main(["--repo", "not-a-repo"]), 3)
-            self.assertEqual(df.main(["--url", "x", "--prefix", "C:/Program Files/Git/docs/"]), 3)
+            self.assertEqual(df.main(["--url", "x", "--prefix", "C:/work/docs/"]), 3)
             self.assertEqual(df.main(["--url", "x", "--max-pages", "0"]), 3)
 
     # ── a broken link never takes the run down ──
@@ -609,6 +609,48 @@ class TableTest(unittest.TestCase):
             got = self.lines(body)
             self.assertNotIn("---", "".join(got))
         self.assertIn("  b", got)
+
+
+class GitBashPrefix(unittest.TestCase):
+    """Git Bash rewrites `--prefix /uv/` before Python sees it; the first README example must still work."""
+
+    CONVERTED = "C:/Program Files/Git/uv/"
+
+    def prefix_used(self, prefix):
+        seen = []
+
+        def discover(b, seed, used, log):
+            seen.append(used)
+            raise KeyboardInterrupt  # stop before any request
+        out = io.StringIO()
+        with mock.patch.object(df, "discover", discover), contextlib.redirect_stdout(out):
+            try:
+                rc = df.main(["--url", "http://127.0.0.1:9/uv/start/", "--prefix", prefix])
+            except KeyboardInterrupt:
+                rc = None
+        return rc, seen, out.getvalue()
+
+    def test_converted_prefix_is_turned_back(self):
+        answer = mock.Mock(returncode=0, stdout=b"/uv/\n")
+        with mock.patch.object(df.subprocess, "run", return_value=answer) as run:
+            self.assertEqual(self.prefix_used(self.CONVERTED)[1], ["/uv/"])
+        self.assertEqual(run.call_args[0][0], ["cygpath", "-u", self.CONVERTED])
+
+    def test_without_cygpath_it_is_still_an_error(self):
+        with mock.patch.object(df.subprocess, "run", side_effect=FileNotFoundError):
+            rc, seen, out = self.prefix_used(self.CONVERTED)
+        self.assertEqual((rc, seen), (3, []))
+        self.assertIn("MSYS_NO_PATHCONV=1", out)
+
+    def test_a_real_windows_folder_is_still_an_error(self):
+        answer = mock.Mock(returncode=0, stdout=b"/c/work/docs/\n")
+        with mock.patch.object(df.subprocess, "run", return_value=answer):
+            self.assertEqual(self.prefix_used("C:/work/docs/")[:2], (3, []))
+
+    @unittest.skipUnless(os.name == "nt" and shutil.which("cygpath"), "needs Git Bash")
+    def test_real_cygpath(self):
+        root = df.subprocess.run(["cygpath", "-m", "/"], stdout=df.subprocess.PIPE).stdout.decode().strip()
+        self.assertEqual(df._undo_git_bash(root.rstrip("/") + "/uv/"), "/uv/")
 
 
 class SplitTest(unittest.TestCase):

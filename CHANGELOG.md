@@ -7,6 +7,8 @@ All notable changes to this project are listed here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- In Git Bash on Windows, `--prefix /uv/` (the first example of the README) stopped with an error, because
+  Git Bash turns the argument into a Windows path. The tool now gets the original path back.
 - A `Retry-After` header given as an HTTP date (instead of a number of seconds) was ignored
   and the retry went out after the normal backoff; the date is now waited for, with the
   same 60 second cap, and a date in the past means no wait.
