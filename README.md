@@ -54,7 +54,7 @@ npx skills add Marcello00921/agent-docs-fetch --skill fetch-docs
 
 Then ask in plain words: *"read all the uv guides and tell me how to cache in CI"*. The skill
 carries its own copy of the script, so there is no `pip install`, but Python 3.8+ must be installed.
-Without Node.js, copy the folder [`skills/fetch-docs`](skills/fetch-docs) into your agent's skills
+Without Node.js, copy the folder [`skills/fetch-docs`](https://github.com/Marcello00921/agent-docs-fetch/tree/main/skills/fetch-docs) into your agent's skills
 folder (`~/.claude/skills/` in Claude Code).
 
 What to expect, from two small tests on 25 Dec 2026 with Claude Code (Haiku) and a slightly earlier
