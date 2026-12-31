@@ -1,0 +1,20 @@
+# agent-docs-fetch
+
+> Command line developer tool that downloads a documentation site, one section of it, or the docs of a GitHub repository to disk as Markdown, so a coding agent (Claude Code, Codex or any other) can search and read local files. One Python file, standard library only, Python 3.8+, MIT license.
+
+- Run it without installing: `uvx --from git+https://github.com/Marcello00921/agent-docs-fetch.git docs-fetch --url https://docs.astral.sh/uv/guides/`
+- It finds pages through `llms.txt`, then `sitemap.xml`, then links, and asks for Markdown when the site offers it.
+- Output: one file per page in `pages/`, everything in `all.md`, and the status of every page in `index.json`.
+- Exit codes: 0 no page failed, 1 some pages failed (listed), 2 no page downloaded, 3 usage error.
+- It does not run JavaScript, and it does not read pages behind a login.
+
+## Docs
+
+- [README](https://marcellozamproni.com/agent-docs-fetch/README.md): install, options, measured runs, use with Codex and Claude Code, limitations
+- [Agent skill](https://raw.githubusercontent.com/Marcello00921/agent-docs-fetch/main/skills/fetch-docs/SKILL.md): the steps an agent follows to fetch docs and search them on disk
+- [Changelog](https://marcellozamproni.com/agent-docs-fetch/CHANGELOG.md): what changed in each version
+
+## Optional
+
+- [Contributing](https://marcellozamproni.com/agent-docs-fetch/CONTRIBUTING.md): how to run the tests and send a change
+- [Source](https://raw.githubusercontent.com/Marcello00921/agent-docs-fetch/main/docs_fetch.py): the whole tool, one file

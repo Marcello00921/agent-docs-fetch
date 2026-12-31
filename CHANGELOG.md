@@ -6,6 +6,9 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `llms.txt` for this project, with a test that every link in it points to a file in the repository.
+
 ### Fixed
 - In Git Bash on Windows, `--prefix /uv/` (the first example of the README) stopped with an error, because
   Git Bash turns the argument into a Windows path. The tool now gets the original path back.
