@@ -288,6 +288,12 @@ class DocsFetchTest(unittest.TestCase):
         r = b.get(self.base + "/c/header-wins")      # header charset wins over <meta>
         self.assertNotIn("déjà", r.text())
 
+    def test_meta_title_with_apostrophe(self):
+        metas = df._metas('<meta property="og:title" content="Don' + chr(39) + 't panic &amp; stay">')
+        self.assertEqual(metas["og:title"], "Don't panic & stay")
+        metas = df._metas("<meta content='Say \"hi\" &#39;now&#39;' property='og:title'>")
+        self.assertEqual(metas["og:title"], 'Say "hi" ' + chr(39) + 'now' + chr(39))
+
     def test_latin1_labels_decode_as_windows_1252(self):
         body = b"\x93quoted\x94 \x96 d\xe9j\xe0"      # curly quotes, en dash, déjà
         want = "\u201cquoted\u201d \u2013 d\u00e9j\u00e0"
