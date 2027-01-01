@@ -10,6 +10,8 @@ All notable changes to this project are listed here. The format follows
 - `llms.txt` for this project, with a test that every link in it points to a file in the repository.
 
 ### Fixed
+- Sitemap `<loc>` and `<lastmod>` values now support CDATA and surrounding spaces or line breaks;
+  literal CDATA ampersands stay unchanged, while `&amp;` in normal XML text is decoded.
 - In Git Bash on Windows, `--prefix /uv/` (the first example of the README) stopped with an error, because
   Git Bash turns the argument into a Windows path. The tool now gets the original path back.
 - A `Retry-After` header given as an HTTP date (instead of a number of seconds) was ignored

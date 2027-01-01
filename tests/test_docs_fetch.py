@@ -509,6 +509,88 @@ def _fake_all(pages):
     return head + body
 
 
+class SitemapTest(unittest.TestCase):
+    """Sitemap values may be plain XML text or CDATA, with formatting whitespace."""
+
+    def parse(self, documents):
+        class FakeFetcher:
+            def pool_map(self, fn, items):
+                return [fn(u) for u in items]
+
+            def get(self, url, **kwargs):
+                body = documents.get(url)
+                return df.Resp(url, 200 if body is not None else 404, {"content-type": "application/xml"},
+                               body.encode("utf-8") if body is not None else b"")
+
+        return df._sitemap_urls(FakeFetcher(), [next(iter(documents))])
+
+    def test_urlset_cdata_whitespace_and_entities(self):
+        documents = {"http://x/sitemap.xml": """<urlset>
+            <url>
+              <loc>
+                <![CDATA[https://example.com/docs/a.html?x=1&y=2]]>
+              </loc>
+              <lastmod><![CDATA[2026-01-02]]></lastmod>
+            </url>
+            <url>
+              <loc> https://example.com/docs/b.html?x=1&amp;y=2 </loc>
+              <lastmod>
+                2026-02-03
+              </lastmod>
+            </url>
+            <url>
+              <loc><![CDATA[https://example.com/docs/c.html?x=1&amp;y=2]]></loc>
+              <lastmod>2026-03-04</lastmod>
+            </url>
+        </urlset>"""}
+        self.assertEqual(self.parse(documents), [
+            ("https://example.com/docs/a.html?x=1&y=2", "2026-01-02"),
+            ("https://example.com/docs/b.html?x=1&y=2", "2026-02-03"),
+            ("https://example.com/docs/c.html?x=1&amp;y=2", "2026-03-04"),
+        ])
+
+    def test_sitemap_index_cdata_whitespace_and_entities(self):
+        documents = {
+            "http://x/sitemap.xml": """<sitemapindex>
+              <sitemap><loc>
+                <![CDATA[http://x/child-a.xml]]>
+              </loc></sitemap>
+              <sitemap><loc> http://x/child-b.xml?x=1&amp;y=2 </loc></sitemap>
+            </sitemapindex>""",
+            "http://x/child-a.xml": ("<urlset><url><loc><![CDATA[https://example.com/docs/a.html]]></loc>"
+                                     "<lastmod><![CDATA[2026-05-06]]></lastmod></url></urlset>"),
+            "http://x/child-b.xml?x=1&y=2": ("<urlset><url><loc> https://example.com/docs/b.html </loc>"
+                                               "<lastmod>2026-06-07</lastmod></url></urlset>"),
+        }
+        self.assertEqual(self.parse(documents), [
+            ("https://example.com/docs/a.html", "2026-05-06"),
+            ("https://example.com/docs/b.html", "2026-06-07"),
+        ])
+
+    def test_plain_sitemap_preserves_urls_and_order(self):
+        documents = {"http://x/sitemap.xml": (
+            "<urlset><url><loc>https://example.com/docs/b.html</loc></url>"
+            "<url><loc>https://example.com/docs/a.html?x=1&amp;y=2</loc>"
+            "<lastmod>2026-04-05</lastmod></url>"
+            "<url><loc>https://example.com/docs/c.html</loc></url></urlset>")}
+        self.assertEqual(self.parse(documents), [
+            ("https://example.com/docs/b.html", ""),
+            ("https://example.com/docs/a.html?x=1&y=2", "2026-04-05"),
+            ("https://example.com/docs/c.html", ""),
+        ])
+
+    def test_negative_control_without_plain_entity_decoding(self):
+        documents = {"http://x/sitemap.xml": (
+            "<urlset><url><loc>https://example.com/docs/a.html?x=1&amp;y=2</loc></url></urlset>")}
+        real_unescape = df.htmllib.unescape
+        df.htmllib.unescape = lambda value: value
+        try:
+            got = self.parse(documents)
+        finally:
+            df.htmllib.unescape = real_unescape
+        self.assertEqual(got, [("https://example.com/docs/a.html?x=1&amp;y=2", "")])
+
+
 class ChromeTest(unittest.TestCase):
     """ARIA landmarks and heading anchors are page chrome; the text around them stays."""
     HTML = (b'<html><body><div class="related" role="navigation"><ul><li>index</li></ul></div>'
