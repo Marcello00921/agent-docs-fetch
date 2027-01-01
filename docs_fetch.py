@@ -744,6 +744,16 @@ def _file_name(u, used):
 
 
 # ───────────────────────── discovery: llms.txt -> llms-full.txt -> sitemap -> links ─────────────────────────
+def _sitemap_values(t, tag):
+    """Tag text in document order: CDATA stays literal, normal XML entities are decoded."""
+    values = []
+    for m in re.finditer(r"<%s\b[^>]*>(.*?)</%s\s*>" % (tag, tag), t, re.S):
+        value = m.group(1).strip()
+        cdata = re.fullmatch(r"<!\[CDATA\[(.*?)\]\]>", value, re.S)
+        values.append(cdata.group(1).strip() if cdata else htmllib.unescape(value))
+    return values
+
+
 def _sitemap_urls(b, sources):
     """[(url, lastmod)] from sitemaps (and sitemap indexes, one level, up to 50 children)."""
     urls, seen, queue = [], set(), list(dict.fromkeys(sources))
@@ -757,13 +767,13 @@ def _sitemap_urls(b, sources):
                 continue
             t = r.text()
             if "<sitemapindex" in t[:2000]:
-                nxt += [s for s in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", t) if s not in seen][:50]
+                nxt += [s for s in _sitemap_values(t, "loc") if s and s not in seen][:50]
                 continue
             for block in re.findall(r"<url>(.*?)</url>", t, re.S):
-                loc = re.search(r"<loc>\s*([^<\s]+)\s*</loc>", block)
-                mod = re.search(r"<lastmod>\s*([^<\s]+)\s*</lastmod>", block)
+                loc = next((s for s in _sitemap_values(block, "loc") if s), "")
+                mod = next((s for s in _sitemap_values(block, "lastmod") if s), "")
                 if loc:
-                    urls.append((htmllib.unescape(loc.group(1)), mod.group(1) if mod else ""))
+                    urls.append((loc, mod))
         queue = nxt
         if not queue:
             break
