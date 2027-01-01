@@ -594,7 +594,7 @@ def _region(raw):
 def _metas(raw):
     out = {}
     for tag in re.findall(r"<meta\b[^>]*>", raw, re.I):
-        at = {k.lower(): v for k, v in re.findall(r"([\w:-]+)\s*=\s*[\"']([^\"']*)[\"']", tag)}
+        at = {k.lower(): (a or b) for k, a, b in re.findall(r"""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""", tag)}
         key = (at.get("property") or at.get("name") or at.get("itemprop") or "").lower()
         if key and "content" in at:
             out.setdefault(key, htmllib.unescape(at["content"]))
