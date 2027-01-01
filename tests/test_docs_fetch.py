@@ -612,6 +612,26 @@ class SitemapTest(unittest.TestCase):
             ("https://example.com/docs/c.html", ""),
         ])
 
+    def test_broken_sitemaps_are_read_in_linear_time(self):
+        """Each of these took many seconds when every unclosed tag was searched to the end of the file."""
+        good = "<url><loc>https://example.com/docs/a.html</loc></url>"
+        page = [("https://example.com/docs/a.html", "")]
+        for name, body, expected in (
+                ("url never closed", good + "<url>" * 40000, page),
+                ("loc never closed", good + "<url>" + "<loc>" * 40000 + "</url>", page),
+                ("tag without its end", good + "<url>" + "<loc " * 40000 + "</url>", page),
+                ("index", "<sitemapindex>" + "<loc>" * 40000, [])):
+            with self.subTest(name):
+                t0 = time.perf_counter()
+                self.assertEqual(self.parse({"http://x/sitemap.xml": body}), expected)
+                self.assertLess(time.perf_counter() - t0, 3)
+
+    def test_tags_that_only_start_alike_are_not_mixed_up(self):
+        documents = {"http://x/sitemap.xml": (
+            '<urlset><url id="1"><loc/><image:loc>https://example.com/i.png</image:loc><location>no</location>'
+            "<loc >https://example.com/docs/a.html</loc ></url></urlset>")}
+        self.assertEqual(self.parse(documents), [("https://example.com/docs/a.html", "")])
+
     def test_negative_control_without_plain_entity_decoding(self):
         documents = {"http://x/sitemap.xml": (
             "<urlset><url><loc>https://example.com/docs/a.html?x=1&amp;y=2</loc></url></urlset>")}

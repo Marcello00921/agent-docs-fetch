@@ -744,11 +744,25 @@ def _file_name(u, used):
 
 
 # ───────────────────────── discovery: llms.txt -> llms-full.txt -> sitemap -> links ─────────────────────────
+def _elements(t, tag):
+    """The text inside each <tag>...</tag>, in document order, in linear time. The regex
+    <tag>(.*?)</tag> reads to the end of the file again for every tag that is never closed: a broken
+    sitemap of 100 KB took 11 s. After an opening tag with no closing tag ahead there is nothing to find."""
+    start, end, pos = re.compile(r"<%s(?:\s[^<>]*)?>" % tag), re.compile(r"</%s\s*>" % tag), 0
+    while True:
+        a = start.search(t, pos)
+        z = end.search(t, a.end()) if a else None
+        if not z:
+            return
+        yield t[a.end():z.start()]
+        pos = z.end()
+
+
 def _sitemap_values(t, tag):
     """Tag text in document order: CDATA stays literal, normal XML entities are decoded."""
     values = []
-    for m in re.finditer(r"<%s\b[^>]*>(.*?)</%s\s*>" % (tag, tag), t, re.S):
-        value = m.group(1).strip()
+    for text in _elements(t, tag):
+        value = text.strip()
         cdata = re.fullmatch(r"<!\[CDATA\[(.*?)\]\]>", value, re.S)
         values.append(cdata.group(1).strip() if cdata else htmllib.unescape(value))
     return values
@@ -769,7 +783,7 @@ def _sitemap_urls(b, sources):
             if "<sitemapindex" in t[:2000]:
                 nxt += [s for s in _sitemap_values(t, "loc") if s and s not in seen][:50]
                 continue
-            for block in re.findall(r"<url>(.*?)</url>", t, re.S):
+            for block in _elements(t, "url"):
                 loc = next((s for s in _sitemap_values(block, "loc") if s), "")
                 mod = next((s for s in _sitemap_values(block, "lastmod") if s), "")
                 if loc:
