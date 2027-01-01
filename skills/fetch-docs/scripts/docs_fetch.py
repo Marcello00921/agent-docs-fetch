@@ -1143,7 +1143,15 @@ def main(argv=None, fetcher_class=Fetcher):
         except OSError as e:
             print("cannot read the list: %s" % e)
             return 3
-        seeds = [x.strip() for x in lines if x.strip().startswith(("http://", "https://"))]
+        seeds = []
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith(("http://", "https://")):
+                seeds.append(line)
+            else:
+                print("  skipped: %s" % line)
         if not seeds:
             print("0 pages, 0 failed, 0 chars, %.1f seconds" % (time.monotonic() - t0))
             return 2

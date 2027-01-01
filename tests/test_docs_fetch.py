@@ -334,6 +334,39 @@ class DocsFetchTest(unittest.TestCase):
         rc, _, _, _, _ = self.run_main("v", ["--url", self.base + "/empty/"])
         self.assertEqual(rc, 2)
 
+    def test_list_reports_skipped_lines(self):
+        lst = os.path.join(self.tmp, "mixed_input.txt")
+        with open(lst, "w", encoding="utf-8") as f:
+            f.write("# comment\n\nnot a URL\n  # another comment\nftp://example.com/docs\n  %s/m/page  \n" % self.base)
+        rc, lines, idx, _, _ = self.run_main("mixed_input", ["--list", lst])
+        self.assertEqual(rc, 0)
+        self.assertEqual([x.strip() for x in lines if x.strip().startswith("skipped:")],
+                         ["skipped: not a URL", "skipped: ftp://example.com/docs"])
+        self.assertEqual(list(idx), ["/m/page"])
+        self.assertRegex(lines[-1], r"^1 pages, 0 failed, [\d,]+ chars, [\d.]+ seconds$")
+
+    def test_list_all_skipped_still_exits_two(self):
+        lst = os.path.join(self.tmp, "all_skipped.txt")
+        with open(lst, "w", encoding="utf-8") as f:
+            f.write("\n# comment\nnot a URL\nftp://example.com/docs\n   \n")
+        rc, lines, idx, _, _ = self.run_main("all_skipped", ["--list", lst])
+        self.assertEqual(rc, 2)
+        self.assertEqual([x.strip() for x in lines[:-1]], ["skipped: not a URL", "skipped: ftp://example.com/docs"])
+        self.assertRegex(lines[-1], r"^0 pages, 0 failed, 0 chars, [\d.]+ seconds$")
+        self.assertEqual(idx, {})
+
+    def test_list_all_valid_output_is_unchanged(self):
+        lst = os.path.join(self.tmp, "all_valid.txt")
+        with open(lst, "w", encoding="utf-8") as f:
+            f.write("%s/m/page\n" % self.base)
+        rc, lines, idx, _, _ = self.run_main("all_valid", ["--list", lst])
+        self.assertEqual(rc, 0)
+        self.assertEqual(list(idx), ["/m/page"])
+        self.assertEqual(len(lines), 4)
+        self.assertEqual(lines[:2], ["docs_fetch - %s" % lst, "  discovery: list: 1 URLs, depth 0"])
+        self.assertTrue(lines[2].startswith("  output: "))
+        self.assertRegex(lines[-1], r"^1 pages, 0 failed, [\d,]+ chars, [\d.]+ seconds$")
+
     def test_sitemap_with_only_the_start_page_falls_back_to_links(self):
         """Read the Docs sitemaps list just /en/latest/: that is not an index, follow the links."""
         rc, lines, idx, _, _ = self.run_main("r", ["--url", self.base + "/r/"])
