@@ -10,6 +10,8 @@ All notable changes to this project are listed here. The format follows
 - `llms.txt` for this project, with a test that every link in it points to a file in the repository.
 
 ### Fixed
+- `--list` now reports each skipped nonblank, noncomment line that lacks `http://` or `https://`; blank lines
+  and comments stay silent, and summaries and exit codes are unchanged.
 - Sitemap `<loc>` and `<lastmod>` values now support CDATA and surrounding spaces or line breaks;
   literal CDATA ampersands stay unchanged, while `&amp;` in normal XML text is decoded.
 - In Git Bash on Windows, `--prefix /uv/` (the first example of the README) stopped with an error, because
