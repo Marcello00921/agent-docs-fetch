@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.8] - 2027-01-01
+
 ### Added
 - `llms.txt` for this project, with a test that every link in it points to a file in the repository.
 
