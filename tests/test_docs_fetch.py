@@ -288,6 +288,10 @@ class DocsFetchTest(unittest.TestCase):
         r = b.get(self.base + "/c/header-wins")      # header charset wins over <meta>
         self.assertNotIn("déjà", r.text())
 
+    def test_md_links_balanced_parentheses(self):
+        text = '[Foo](/Foo_(bar).txt) [a](/b.txt "title") [a](</c.txt>) (see [a](/d.txt)) [e](https://x.example/Foo_(bar))'
+        self.assertEqual(df._md_links(text, 'https://x.example/start'), ['https://x.example/Foo_(bar).txt', 'https://x.example/b.txt', 'https://x.example/c.txt', 'https://x.example/d.txt', 'https://x.example/Foo_(bar)'])
+
     def test_latin1_labels_decode_as_windows_1252(self):
         body = b"\x93quoted\x94 \x96 d\xe9j\xe0"      # curly quotes, en dash, déjà
         want = "\u201cquoted\u201d \u2013 d\u00e9j\u00e0"

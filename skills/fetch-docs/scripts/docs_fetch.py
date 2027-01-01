@@ -662,7 +662,7 @@ def _from_html(url, r, source):
 
 
 def _md_links(t, base):
-    found = re.findall(r"\]\(\s*<?([^)\s>]+)", t)
+    found = [a or b for a, b in re.findall(r"\]\(\s*(?:<([^>\s]+)>|((?:[^()\s]|\([^()\s]*\))+))", t)]
     found += re.findall(r"<(https?://[^>\s]+)>", t)
     found += re.findall(r"(?<![(<\"'=])\bhttps?://(?:\[[0-9A-Fa-f:.]+\][^\s)<>\]\"'`]*|[^\s)<>\]\"'`]+)", t)
     return _resolve(found, base)
