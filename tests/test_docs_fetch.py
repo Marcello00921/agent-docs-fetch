@@ -34,10 +34,11 @@ def md(title, date, body):
             % (title, date, title, body))
 
 
-def html(title, body, links=""):
-    return ("<!doctype html><html><head><title>%s | Site</title></head><body><header>Site top</header>"
+def html(title, body, links="", head=""):
+    return ("<!doctype html><html><head>%s<title>%s | Site</title></head><body><header>Site top</header>"
             "<nav>%s</nav><article><h1>%s</h1><p>%s</p><img src=a.png alt=\"flow diagram\"></article>"
-            "<script>script_junk()</script><footer>footer text</footer></body></html>" % (title, links, title, body))
+            "<script>script_junk()</script><footer>footer text</footer></body></html>"
+            % (head, title, links, title, body))
 
 
 CHAIN = {"/d/": ("Root D", "root text</p><div><span>Author</span><span>Jane Doe</span></div>"
@@ -59,6 +60,12 @@ CHAIN = {"/d/": ("Root D", "root text</p><div><span>Author</span><span>Jane Doe<
          "/u/": ("Root U", "unquoted root", "<a class=nav href=/u/one>one</a> <a href=two>two</a>"),
          "/u/one": ("U one", "unquoted page one", ""),
          "/u/two": ("U two", "unquoted page two", ""),
+         # HTML <base href>: the root link must resolve under /b/nested/, not under /b/.
+         "/b/": ("Base root", 'root <a href="child">child</a>', "", '<base href="/b/nested/">'),
+         "/b/nested/child": ("Base child", "child text", ""),
+         # The base changes link resolution, but must not change the crawl scope from --url.
+         "/b/scope/": ("Base scope", 'scope <a href="child">child</a>', "", '<base href="/outside/">'),
+         "/outside/child": ("Outside child", "must not be crawled", ""),
          # a site under a base path (playwright.dev/python/): the sitemap lives at /k/sitemap.xml,
          # neither at the origin root nor at the /k/docs/ prefix
          "/k/docs/a": ("K a", "base-path page a", ""),
@@ -349,6 +356,48 @@ class DocsFetchTest(unittest.TestCase):
         rc, _, idx, _, _ = self.run_main("u", ["--url", self.base + "/u/", "--depth", "1"])
         oks = sorted(u for u, i in idx.items() if i["status"] == "ok")
         self.assertEqual((rc, oks), (0, ["/u/", "/u/one", "/u/two"]))
+
+    def test_html_base_href_resolves_crawl_and_markdown_links(self):
+        page = "http://h/dir/page"
+        cases = [
+            ("relative and attributes",
+             '<html><head><base class="docs" href="../docs/"></head><body><a href="one">one</a></body></html>',
+             "http://h/docs/one"),
+            ("absolute and unquoted",
+             '<html><head><base data-x="y" href=https://cdn.example/docs/></head><body><a href=one>one</a></body></html>',
+             "https://cdn.example/docs/one"),
+            ("first base with href",
+             '<html><head><base><base href="/first/"><base href="/second/"></head>'
+             '<body><a href="one">one</a></body></html>',
+             "http://h/first/one"),
+            ("no base", '<html><head></head><body><a href="one">one</a></body></html>',
+             "http://h/dir/one"),
+        ]
+        for name, raw, want in cases:
+            with self.subTest(name=name):
+                res = df._from_html(page, df.Resp(page, 200, {"content-type": "text/html"}, raw.encode()), "html")
+                self.assertEqual(res["links"], [want])
+                self.assertIn("<%s>" % want, res["text"])
+
+    def test_html_base_href_crawl_keeps_url_scope(self):
+        rc, _, idx, _, dest = self.run_main("base", ["--url", self.base + "/b/", "--depth", "1"])
+        self.assertEqual(rc, 0)
+        oks = sorted(u for u, i in idx.items() if i["status"] == "ok")
+        self.assertEqual(oks, ["/b/", "/b/nested/child"])
+        self.assertEqual(STATE["hits"]["/b/child"], 0)
+        with open(os.path.join(dest, idx["/b/"]["file"]), encoding="utf-8") as f:
+            root = f.read()
+        self.assertIn("<%s/b/nested/child>" % self.base, root)
+        self.assertNotIn("<%s/b/child>" % self.base, root)
+
+        rc, _, idx, _, dest = self.run_main("base_scope", ["--url", self.base + "/b/scope/", "--depth", "1"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(sorted(idx), ["/b/scope/"])
+        self.assertEqual(STATE["hits"]["/outside/child"], 0)
+        self.assertEqual(STATE["hits"]["/b/scope/child"], 0)
+        with open(os.path.join(dest, idx["/b/scope/"]["file"]), encoding="utf-8") as f:
+            root = f.read()
+        self.assertIn("<%s/outside/child>" % self.base, root)
 
     def test_sitemap_in_a_parent_directory(self):
         """A site served under a base path keeps its sitemap at <base>/sitemap.xml."""

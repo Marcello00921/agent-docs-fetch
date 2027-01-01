@@ -630,9 +630,10 @@ def _from_html(url, r, source):
     raw = r.text()
     metas = _metas(raw)
     body = _region(raw)
-    p = _parse(url, body)
+    base = _html_base(raw, url)
+    p = _parse(base, body)
     if p.cut:                              # a chrome element was never closed: it would eat the page
-        p = _parse(url, body, chrome=False)
+        p = _parse(base, body, chrome=False)
     lines, code = [], False
     for line in "".join(p.out).split("\n"):
         if line.strip().startswith("```"):
@@ -677,13 +678,23 @@ def _join(base, h):
         return None
 
 
+_BASE_HREF = re.compile(r"<base\b[^>]*?\shref\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'<>`]+))", re.I)
 _HREF = re.compile(r"<a\b[^>]*?\bhref\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'<>`]+))", re.I)
+
+
+def _html_base(raw, base):
+    """Resolve the first <base> with href against the page address."""
+    m = _BASE_HREF.search(raw)
+    if not m:
+        return base
+    href = next(v for v in m.groups() if v is not None)
+    return _join(base, htmllib.unescape(href.strip())) or base
 
 
 def _html_links(raw, base):
     """Links of every <a href>. Minified HTML5 (Docusaurus, e.g. playwright.dev) writes `href=/docs/x`
     with no quotes; a quotes-only pattern found no link there and the crawl stopped at the first page."""
-    return _resolve([q or s or u for q, s, u in _HREF.findall(raw)], base)
+    return _resolve([q or s or u for q, s, u in _HREF.findall(raw)], _html_base(raw, base))
 
 
 def _resolve(hrefs, base):
