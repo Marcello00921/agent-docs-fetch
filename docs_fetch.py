@@ -678,17 +678,29 @@ def _join(base, h):
         return None
 
 
-_BASE_HREF = re.compile(r"<base\b[^>]*?\shref\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'<>`]+))", re.I)
+class _BaseHrefParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.href = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "base" and self.href is None:
+            self.href = dict(attrs).get("href")
+
+
 _HREF = re.compile(r"<a\b[^>]*?\bhref\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'<>`]+))", re.I)
 
 
 def _html_base(raw, base):
     """Resolve the first <base> with href against the page address."""
-    m = _BASE_HREF.search(raw)
-    if not m:
+    if "<base" not in raw.lower():
         return base
-    href = next(v for v in m.groups() if v is not None)
-    return _join(base, htmllib.unescape(href.strip())) or base
+    parser = _BaseHrefParser()
+    parser.feed(raw)
+    parser.close()
+    if parser.href is None:
+        return base
+    return _join(base, htmllib.unescape(parser.href.strip())) or base
 
 
 def _html_links(raw, base):

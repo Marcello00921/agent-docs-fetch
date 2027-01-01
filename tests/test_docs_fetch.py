@@ -370,6 +370,15 @@ class DocsFetchTest(unittest.TestCase):
              '<html><head><base><base href="/first/"><base href="/second/"></head>'
              '<body><a href="one">one</a></body></html>',
              "http://h/first/one"),
+            ("commented base",
+             '<html><head><!-- <base href="/old/"> --></head><body><a href="one">one</a></body></html>',
+             "http://h/dir/one"),
+            ("script base",
+             '<html><head><script>var x = "<base href=/old/>";</script></head><body><a href="one">one</a></body></html>',
+             "http://h/dir/one"),
+            ("custom element",
+             '<html><head><base-nav href="/old/"></base-nav></head><body><a href="one">one</a></body></html>',
+             "http://h/dir/one"),
             ("no base", '<html><head></head><body><a href="one">one</a></body></html>',
              "http://h/dir/one"),
         ]

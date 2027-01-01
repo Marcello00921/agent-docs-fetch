@@ -20,7 +20,8 @@ All notable changes to this project are listed here. The format follows
   while keeping the `--url` page first and preserving index order, and logs a `discovery:` line
   with both counts when pages are left out.
 - HTML `<base href>` is now honored for crawled and Markdown links, using the first base with an
-  `href`; crawl scope still comes from `--url`.
+  `href`; crawl scope still comes from `--url`. Commented, script-text, and custom-element
+  lookalikes are ignored.
 
 ## [0.1.7] - 2026-12-28
 
