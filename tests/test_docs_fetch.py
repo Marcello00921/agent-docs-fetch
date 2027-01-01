@@ -478,6 +478,24 @@ class DocsFetchTest(unittest.TestCase):
         p.feed('<a href="http://[oops">x</a> <a href="/ok">y</a>')
         self.assertIn("<http://h/ok>", "".join(p.out))
 
+    def test_md_links_keep_one_level_of_balanced_parentheses(self):
+        self.assertEqual(df._md_links("See [Foo](/Foo_(bar).txt) for more.", "http://h/"),
+                         ["http://h/Foo_(bar).txt"])
+        self.assertEqual(df._md_links("[Foo](https://example.com/Foo_(bar).txt)", "http://h/"),
+                         ["https://example.com/Foo_(bar).txt"])
+        self.assertEqual(df._md_links("See [End](/Foo_(bar)) now.", "http://h/"),
+                         ["http://h/Foo_(bar)"])
+
+    def test_md_links_keep_title_angle_bracket_and_outer_parentheses(self):
+        self.assertEqual(df._md_links('[a](/b.txt "title")', "http://h/"), ["http://h/b.txt"])
+        self.assertEqual(df._md_links("[a](</b.txt>)", "http://h/"), ["http://h/b.txt"])
+        self.assertEqual(df._md_links("(see [a](/b.txt))", "http://h/"), ["http://h/b.txt"])
+        self.assertEqual(df._md_links("[a](/b.txt)", "http://h/"), ["http://h/b.txt"])
+
+    def test_skills_copy_matches_docs_fetch(self):
+        skill = ROOT / "skills" / "fetch-docs" / "scripts" / "docs_fetch.py"
+        self.assertEqual(skill.read_text(encoding="utf-8"), (ROOT / "docs_fetch.py").read_text(encoding="utf-8"))
+
     def test_page_exception_becomes_a_failed_page(self):
         class Boom(df.Fetcher):
             def page(self, url):
