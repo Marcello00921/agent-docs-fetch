@@ -115,6 +115,24 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, "<?xml version=\"1.0\"?><urlset><url><loc>%s/k/docs/a</loc></url>"
                              "<url><loc>%s/k/docs/b</loc></url><url><loc>%s/k/blog/x</loc></url></urlset>"
                              % (base, base, base), "application/xml")
+        if path in ("/js/markdown.md", "/js/suffix.md"):
+            return self.send(200, "Real Markdown with `<script src=app.js>` as an example.\n", MD)
+        js = '<script src="/js/app.js"></script>'
+        js_pages = {
+            "/js/shell": "<head><title>JS docs</title>" + js + "</head><body><div id=app></div>"
+                         '<nav><a href="/js/short">Short</a></nav></body>',
+            "/js/body": "<body><div id=app> </div><SCRIPT defer SRC=/js/app.js></SCRIPT></body>",
+            "/js/short": "<head>" + js + "</head><body><p>Try it.</p></body>",
+            "/js/empty": "<body><div> </div></body>",
+            "/js/comment": "<head><!-- " + js + " --></head><body></body>",
+            "/js/inline": "<head><script>var tag = '<script src=app.js>';</script></head><body></body>",
+            "/js/data-src": '<head><script data-src="/js/app.js"></script></head><body></body>',
+            "/js/empty-src": '<head><script src=""></script></head><body></body>',
+            "/js/malformed": "<head><![bogus]></head><body></body>",
+            "/js/suffix": "<head>" + js + "</head><body><div id=app></div></body>",
+        }
+        if path in js_pages:
+            return self.send(200, "<html>" + js_pages[path] + "</html>")
         if path.startswith("/c/"):           # charset only in <meta>, body is iso-8859-1 bytes
             meta = {"meta": '<meta charset="iso-8859-1">',
                     "http-equiv": '<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">',
@@ -379,6 +397,48 @@ class DocsFetchTest(unittest.TestCase):
         self.assertEqual(lines[:2], ["docs_fetch - %s" % lst, "  discovery: list: 1 URLs, depth 0"])
         self.assertTrue(lines[2].startswith("  output: "))
         self.assertRegex(lines[-1], r"^1 pages, 0 failed, [\d,]+ chars, [\d.]+ seconds$")
+
+    def test_javascript_shell_is_failed(self):
+        for page in ("shell", "body"):
+            with self.subTest(page=page):
+                path = "/js/" + page
+                rc, lines, idx, _, dest = self.run_main("js_" + page, ["--url", self.base + path, "--depth", "0"])
+                self.assertEqual(rc, 2, lines)
+                item = idx[path]
+                self.assertEqual((item["status"], item["error"], item["chars"], item["http"]),
+                                 ("failed", "needs JavaScript", 0, 200))
+                self.assertNotIn("file", item)
+                self.assertEqual(os.listdir(os.path.join(dest, "pages")), [])
+                self.assertIn("0 pages, 1 failed", lines[-1])
+                self.assertIn("needs JavaScript", lines[-1])
+                self.assertEqual(STATE["hits"]["/js/app.js"], 0)
+
+    def test_failed_javascript_shell_keeps_crawl_links(self):
+        rc, lines, idx, _, dest = self.run_main("js_mixed", ["--url", self.base + "/js/shell", "--depth", "1"])
+        self.assertEqual(rc, 1, lines)
+        self.assertEqual(idx["/js/shell"]["status"], "failed")
+        self.assertNotIn("file", idx["/js/shell"])
+        short = idx["/js/short"]
+        self.assertEqual(short["status"], "ok")
+        with open(os.path.join(dest, short["file"]), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "Try it.\n")
+        with open(os.path.join(dest, "all.md"), encoding="utf-8") as f:
+            self.assertIn("Try it.", f.read())
+        self.assertIn("1 pages, 1 failed", lines[-1])
+        self.assertEqual(STATE["hits"]["/js/app.js"], 0)
+
+    def test_javascript_detection_does_not_reject_real_content_or_fake_scripts(self):
+        pages = ("short", "empty", "comment", "inline", "data-src", "empty-src", "malformed", "markdown.md")
+        lst = os.path.join(self.tmp, "js_valid.txt")
+        with open(lst, "w", encoding="utf-8") as f:
+            f.write("\n".join(self.base + "/js/" + page for page in pages))
+        rc, lines, idx, _, _ = self.run_main("js_valid", ["--list", lst])
+        self.assertEqual(rc, 0, lines)
+        self.assertEqual(set(idx), {"/js/" + page for page in pages})
+        self.assertTrue(all(item["status"] == "ok" for item in idx.values()), idx)
+        rc, lines, idx, _, _ = self.run_main("js_markdown", ["--url", self.base + "/js/suffix", "--depth", "0"])
+        self.assertEqual((rc, idx["/js/suffix"]["source"]), (0, "md-suffix"), lines)
+        self.assertEqual(STATE["hits"]["/js/app.js"], 0)
 
     def test_sitemap_with_only_the_start_page_falls_back_to_links(self):
         """Read the Docs sitemaps list just /en/latest/: that is not an index, follow the links."""
