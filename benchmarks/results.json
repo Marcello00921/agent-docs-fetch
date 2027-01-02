@@ -1,0 +1,524 @@
+[
+ {
+  "site": "uv",
+  "tool": "crawl4ai-http",
+  "seconds": [
+   13.5,
+   13.8,
+   16.7
+  ],
+  "median_s": 13.8,
+  "rc": [
+   0,
+   0,
+   0
+  ],
+  "runs": [
+   {
+    "ref_pages": 84,
+    "missing": 0,
+    "hollow": 0,
+    "lost_all_pct": 0.4,
+    "lost_in_fetched_pct": 0.4,
+    "extra_pct": 16.0,
+    "missing_urls": [],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 84,
+    "missing": 0,
+    "hollow": 0,
+    "lost_all_pct": 0.4,
+    "lost_in_fetched_pct": 0.4,
+    "extra_pct": 16.0,
+    "missing_urls": [],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 84,
+    "missing": 0,
+    "hollow": 0,
+    "lost_all_pct": 0.4,
+    "lost_in_fetched_pct": 0.4,
+    "extra_pct": 16.0,
+    "missing_urls": [],
+    "hollow_urls": []
+   }
+  ]
+ },
+ {
+  "site": "uv",
+  "tool": "docs-fetch",
+  "seconds": [
+   3.3,
+   2.0,
+   3.0
+  ],
+  "median_s": 3.0,
+  "rc": [
+   0,
+   0,
+   0
+  ],
+  "runs": [
+   {
+    "ref_pages": 84,
+    "missing": 28,
+    "hollow": 0,
+    "lost_all_pct": 14.5,
+    "lost_in_fetched_pct": 0.5,
+    "extra_pct": 0.6,
+    "missing_urls": [
+     "https://docs.astral.sh/uv/concepts/",
+     "https://docs.astral.sh/uv/concepts/authentication/certificates/",
+     "https://docs.astral.sh/uv/concepts/authentication/cli/",
+     "https://docs.astral.sh/uv/concepts/authentication/git/",
+     "https://docs.astral.sh/uv/concepts/authentication/http/",
+     "https://docs.astral.sh/uv/concepts/authentication/third-party/",
+     "https://docs.astral.sh/uv/concepts/projects/",
+     "https://docs.astral.sh/uv/getting-started/",
+     "https://docs.astral.sh/uv/getting-started/help/",
+     "https://docs.astral.sh/uv/guides/",
+     "https://docs.astral.sh/uv/guides/integration/",
+     "https://docs.astral.sh/uv/guides/migration/",
+     "https://docs.astral.sh/uv/guides/migration/pip-to-project/",
+     "https://docs.astral.sh/uv/pip/",
+     "https://docs.astral.sh/uv/reference/",
+     "https://docs.astral.sh/uv/reference/benchmarks/",
+     "https://docs.astral.sh/uv/reference/internals/",
+     "https://docs.astral.sh/uv/reference/internals/metadata/",
+     "https://docs.astral.sh/uv/reference/policies/",
+     "https://docs.astral.sh/uv/reference/internals/resolver/",
+     "https://docs.astral.sh/uv/reference/policies/license/",
+     "https://docs.astral.sh/uv/reference/policies/platforms/",
+     "https://docs.astral.sh/uv/reference/policies/python/",
+     "https://docs.astral.sh/uv/reference/policies/rust/",
+     "https://docs.astral.sh/uv/reference/policies/versioning/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/build-failures/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/reproducible-examples/"
+    ],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 84,
+    "missing": 28,
+    "hollow": 0,
+    "lost_all_pct": 14.5,
+    "lost_in_fetched_pct": 0.5,
+    "extra_pct": 0.6,
+    "missing_urls": [
+     "https://docs.astral.sh/uv/concepts/",
+     "https://docs.astral.sh/uv/concepts/authentication/certificates/",
+     "https://docs.astral.sh/uv/concepts/authentication/cli/",
+     "https://docs.astral.sh/uv/concepts/authentication/git/",
+     "https://docs.astral.sh/uv/concepts/authentication/http/",
+     "https://docs.astral.sh/uv/concepts/authentication/third-party/",
+     "https://docs.astral.sh/uv/concepts/projects/",
+     "https://docs.astral.sh/uv/getting-started/",
+     "https://docs.astral.sh/uv/getting-started/help/",
+     "https://docs.astral.sh/uv/guides/",
+     "https://docs.astral.sh/uv/guides/integration/",
+     "https://docs.astral.sh/uv/guides/migration/",
+     "https://docs.astral.sh/uv/guides/migration/pip-to-project/",
+     "https://docs.astral.sh/uv/pip/",
+     "https://docs.astral.sh/uv/reference/",
+     "https://docs.astral.sh/uv/reference/benchmarks/",
+     "https://docs.astral.sh/uv/reference/internals/",
+     "https://docs.astral.sh/uv/reference/internals/metadata/",
+     "https://docs.astral.sh/uv/reference/policies/",
+     "https://docs.astral.sh/uv/reference/internals/resolver/",
+     "https://docs.astral.sh/uv/reference/policies/license/",
+     "https://docs.astral.sh/uv/reference/policies/platforms/",
+     "https://docs.astral.sh/uv/reference/policies/python/",
+     "https://docs.astral.sh/uv/reference/policies/rust/",
+     "https://docs.astral.sh/uv/reference/policies/versioning/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/build-failures/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/reproducible-examples/"
+    ],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 84,
+    "missing": 28,
+    "hollow": 0,
+    "lost_all_pct": 14.5,
+    "lost_in_fetched_pct": 0.5,
+    "extra_pct": 0.6,
+    "missing_urls": [
+     "https://docs.astral.sh/uv/concepts/",
+     "https://docs.astral.sh/uv/concepts/authentication/certificates/",
+     "https://docs.astral.sh/uv/concepts/authentication/cli/",
+     "https://docs.astral.sh/uv/concepts/authentication/git/",
+     "https://docs.astral.sh/uv/concepts/authentication/http/",
+     "https://docs.astral.sh/uv/concepts/authentication/third-party/",
+     "https://docs.astral.sh/uv/concepts/projects/",
+     "https://docs.astral.sh/uv/getting-started/",
+     "https://docs.astral.sh/uv/getting-started/help/",
+     "https://docs.astral.sh/uv/guides/",
+     "https://docs.astral.sh/uv/guides/integration/",
+     "https://docs.astral.sh/uv/guides/migration/",
+     "https://docs.astral.sh/uv/guides/migration/pip-to-project/",
+     "https://docs.astral.sh/uv/pip/",
+     "https://docs.astral.sh/uv/reference/",
+     "https://docs.astral.sh/uv/reference/benchmarks/",
+     "https://docs.astral.sh/uv/reference/internals/",
+     "https://docs.astral.sh/uv/reference/internals/metadata/",
+     "https://docs.astral.sh/uv/reference/policies/",
+     "https://docs.astral.sh/uv/reference/internals/resolver/",
+     "https://docs.astral.sh/uv/reference/policies/license/",
+     "https://docs.astral.sh/uv/reference/policies/platforms/",
+     "https://docs.astral.sh/uv/reference/policies/python/",
+     "https://docs.astral.sh/uv/reference/policies/rust/",
+     "https://docs.astral.sh/uv/reference/policies/versioning/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/build-failures/",
+     "https://docs.astral.sh/uv/reference/troubleshooting/reproducible-examples/"
+    ],
+    "hollow_urls": []
+   }
+  ]
+ },
+ {
+  "site": "flask",
+  "tool": "crawl4ai-http",
+  "seconds": [
+   10.9,
+   11.1,
+   13.4
+  ],
+  "median_s": 11.1,
+  "rc": [
+   0,
+   0,
+   0
+  ],
+  "runs": [
+   {
+    "ref_pages": 76,
+    "missing": 2,
+    "hollow": 0,
+    "lost_all_pct": 0.7,
+    "lost_in_fetched_pct": 0.6,
+    "extra_pct": 5.5,
+    "missing_urls": [
+     "https://flask.palletsprojects.com/en/stable/deploying/eventlet/",
+     "https://flask.palletsprojects.com/en/stable/patterns/jquery/"
+    ],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 76,
+    "missing": 2,
+    "hollow": 0,
+    "lost_all_pct": 0.7,
+    "lost_in_fetched_pct": 0.6,
+    "extra_pct": 5.5,
+    "missing_urls": [
+     "https://flask.palletsprojects.com/en/stable/deploying/eventlet/",
+     "https://flask.palletsprojects.com/en/stable/patterns/jquery/"
+    ],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 76,
+    "missing": 2,
+    "hollow": 0,
+    "lost_all_pct": 0.7,
+    "lost_in_fetched_pct": 0.6,
+    "extra_pct": 5.5,
+    "missing_urls": [
+     "https://flask.palletsprojects.com/en/stable/deploying/eventlet/",
+     "https://flask.palletsprojects.com/en/stable/patterns/jquery/"
+    ],
+    "hollow_urls": []
+   }
+  ]
+ },
+ {
+  "site": "flask",
+  "tool": "docs-fetch",
+  "seconds": [
+   6.6,
+   5.2,
+   4.7
+  ],
+  "median_s": 5.2,
+  "rc": [
+   0,
+   0,
+   0
+  ],
+  "runs": [
+   {
+    "ref_pages": 76,
+    "missing": 2,
+    "hollow": 0,
+    "lost_all_pct": 0.6,
+    "lost_in_fetched_pct": 0.5,
+    "extra_pct": 5.5,
+    "missing_urls": [
+     "https://flask.palletsprojects.com/en/stable/deploying/eventlet/",
+     "https://flask.palletsprojects.com/en/stable/patterns/jquery/"
+    ],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 76,
+    "missing": 2,
+    "hollow": 0,
+    "lost_all_pct": 0.6,
+    "lost_in_fetched_pct": 0.5,
+    "extra_pct": 5.5,
+    "missing_urls": [
+     "https://flask.palletsprojects.com/en/stable/deploying/eventlet/",
+     "https://flask.palletsprojects.com/en/stable/patterns/jquery/"
+    ],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 76,
+    "missing": 2,
+    "hollow": 0,
+    "lost_all_pct": 0.6,
+    "lost_in_fetched_pct": 0.5,
+    "extra_pct": 5.5,
+    "missing_urls": [
+     "https://flask.palletsprojects.com/en/stable/deploying/eventlet/",
+     "https://flask.palletsprojects.com/en/stable/patterns/jquery/"
+    ],
+    "hollow_urls": []
+   }
+  ]
+ },
+ {
+  "site": "swift",
+  "tool": "crawl4ai-idle",
+  "seconds": [
+   65.9,
+   54.1,
+   51.3
+  ],
+  "median_s": 54.1,
+  "rc": [
+   0,
+   0,
+   0
+  ],
+  "runs": [
+   {
+    "ref_pages": 43,
+    "missing": 0,
+    "hollow": 0,
+    "lost_all_pct": 0.0,
+    "lost_in_fetched_pct": 0.0,
+    "extra_pct": 7.6,
+    "missing_urls": [],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 43,
+    "missing": 0,
+    "hollow": 0,
+    "lost_all_pct": 0.0,
+    "lost_in_fetched_pct": 0.0,
+    "extra_pct": 7.6,
+    "missing_urls": [],
+    "hollow_urls": []
+   },
+   {
+    "ref_pages": 43,
+    "missing": 0,
+    "hollow": 0,
+    "lost_all_pct": 0.0,
+    "lost_in_fetched_pct": 0.0,
+    "extra_pct": 7.6,
+    "missing_urls": [],
+    "hollow_urls": []
+   }
+  ]
+ },
+ {
+  "site": "swift",
+  "tool": "docs-fetch",
+  "seconds": [
+   4.4,
+   3.5,
+   2.7
+  ],
+  "median_s": 3.5,
+  "rc": [
+   0,
+   0,
+   0
+  ],
+  "runs": [
+   {
+    "ref_pages": 43,
+    "missing": 42,
+    "hollow": 1,
+    "lost_all_pct": 100.0,
+    "lost_in_fetched_pct": 100.0,
+    "extra_pct": null,
+    "missing_urls": [
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/aboutswift",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/compatibility",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/guidedtour",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/accesscontrol",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/automaticreferencecounting",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/advancedoperators",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/classesandstructures",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/basicoperators",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/closures",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/collectiontypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/controlflow",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/deinitialization",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/concurrency",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/enumerations",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/errorhandling",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/generics",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/extensions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/functions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/inheritance",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/initialization",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/macros",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/methods",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/nestedtypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/memorysafety",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/opaquetypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/optionalchaining",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/properties",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/protocols",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/stringsandcharacters",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/subscripts",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/typecasting",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/thebasics",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/aboutthelanguagereference",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/attributes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/declarations",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/expressions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/genericparametersandarguments",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/lexicalstructure",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/patterns",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/statements",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/revisionhistory",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/types"
+    ],
+    "hollow_urls": [
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/"
+    ]
+   },
+   {
+    "ref_pages": 43,
+    "missing": 42,
+    "hollow": 1,
+    "lost_all_pct": 100.0,
+    "lost_in_fetched_pct": 100.0,
+    "extra_pct": null,
+    "missing_urls": [
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/aboutswift",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/compatibility",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/guidedtour",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/accesscontrol",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/automaticreferencecounting",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/advancedoperators",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/classesandstructures",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/basicoperators",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/closures",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/collectiontypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/controlflow",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/deinitialization",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/concurrency",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/enumerations",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/errorhandling",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/generics",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/extensions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/functions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/inheritance",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/initialization",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/macros",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/methods",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/nestedtypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/memorysafety",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/opaquetypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/optionalchaining",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/properties",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/protocols",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/stringsandcharacters",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/subscripts",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/typecasting",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/thebasics",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/aboutthelanguagereference",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/attributes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/declarations",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/expressions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/genericparametersandarguments",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/lexicalstructure",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/patterns",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/statements",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/revisionhistory",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/types"
+    ],
+    "hollow_urls": [
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/"
+    ]
+   },
+   {
+    "ref_pages": 43,
+    "missing": 42,
+    "hollow": 1,
+    "lost_all_pct": 100.0,
+    "lost_in_fetched_pct": 100.0,
+    "extra_pct": null,
+    "missing_urls": [
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/aboutswift",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/compatibility",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/guidedtour",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/accesscontrol",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/automaticreferencecounting",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/advancedoperators",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/classesandstructures",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/basicoperators",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/closures",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/collectiontypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/controlflow",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/deinitialization",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/concurrency",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/enumerations",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/errorhandling",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/generics",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/extensions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/functions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/inheritance",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/initialization",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/macros",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/methods",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/nestedtypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/memorysafety",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/opaquetypes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/optionalchaining",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/properties",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/protocols",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/stringsandcharacters",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/subscripts",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/typecasting",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/thebasics",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/aboutthelanguagereference",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/attributes",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/declarations",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/expressions",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/genericparametersandarguments",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/lexicalstructure",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/patterns",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/statements",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/revisionhistory",
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/types"
+    ],
+    "hollow_urls": [
+     "https://docs.swift.org/latest/documentation/the-swift-programming-language/"
+    ]
+   }
+  ]
+ }
+]

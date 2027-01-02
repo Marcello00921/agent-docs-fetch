@@ -17,6 +17,29 @@ Guides: [Claude Code WebFetch errors](https://marcellozamproni.com/claude-code-w
 ["File content exceeds maximum allowed tokens (25000)"](https://marcellozamproni.com/claude-code-file-content-exceeds-maximum-tokens/)
 (read a big file, such as a fetched docs dump, in pages or by search).
 
+## Compared with Crawl4AI
+
+[Crawl4AI](https://github.com/unclecode/crawl4ai) is the most starred free tool we found that does this job on your
+own machine, without an API key. Same three sites, 1 Jan 2027, median time of 3 runs:
+
+| docs site | tool | time | pages missing | text lost |
+|---|---|---|---|---|
+| uv (has an `llms.txt`) | docs-fetch | **3.0 s** | 28 of 84 | 14% |
+| uv | Crawl4AI | 14 s | **0 of 84** | **under 1%** |
+| Flask (plain HTML) | docs-fetch | **5.2 s** | 2 of 76 | under 1% |
+| Flask | Crawl4AI | 11 s | 2 of 76 | under 1% |
+| Swift book (text needs JavaScript) | docs-fetch | 3.5 s | 43 of 43 | 100% |
+| Swift book | Crawl4AI | 54 s | **0 of 43** | **under 1%** |
+
+- **Use docs-fetch** when the docs are plain HTML or Markdown: the same Flask text in half the time, with no browser
+  and nothing to install besides Python.
+- **Use Crawl4AI** when the docs need JavaScript. docs-fetch gets nothing there and, for now, still exits 0: check
+  `chars` in `index.json`.
+- **On uv we miss pages** because we trust the site's `llms.txt`, which lists 56 pages; its sitemap lists 84. Passing
+  the sitemap's addresses with `--list` gets all 84.
+
+How it was measured, the scripts and every run: [`benchmarks/`](benchmarks/README.md).
+
 ## Install
 
 Pick one: the command line tool, or the [agent skill](#as-an-agent-skill), which lets your agent run

@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- README: a measured comparison with Crawl4AI on three docs sites, including the two we lose. Scripts and results in
+  `benchmarks/`.
+
 ## [0.1.8] - 2027-01-01
 
 ### Added
