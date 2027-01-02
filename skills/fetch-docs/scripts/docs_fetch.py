@@ -1267,6 +1267,17 @@ def main(argv=None, fetcher_class=Fetcher):
         prefix = a.prefix or _dir(p.path)
         prefix = "/" + prefix.strip("/") + "/" if prefix.strip("/") else "/"
         domain = p.netloc.lower()
+        # A relocated entry page can put the entire documentation outside the inferred scope.
+        # Probe only automatic scopes; a slash-only redirect within scope keeps today's prefix.
+        if a.prefix is None:
+            b.prepare_robots([u])
+            if b.allowed(u):
+                start = b.get(u, accept=ACCEPT_PAGE, retries=1)
+                if start.ok and not _in_scope(start.url, [(domain, prefix)]):
+                    log.append("start page redirects to %s" % start.url)
+                    u = start.url
+                    p = urllib.parse.urlsplit(u)
+                    domain, prefix = p.netloc.lower(), _dir(p.path)
         urls, meta = discover(b, u, prefix, log)
         if urls:
             seeds = _cap_seeds(u, urls, a.max_pages, log)
