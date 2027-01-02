@@ -3,7 +3,8 @@
 `all.md` an agent can read end to end.
 
 Fetching docs one page at a time is slow and skips pages. This tool does the whole set at once:
-  * index first: <dir>/llms.txt gives the real .md URLs; without it, llms-full.txt; then sitemap.xml
+  * index first: <dir>/llms.txt gives the real .md URLs, plus pages under the prefix that only
+    sitemap.xml lists; without it, llms-full.txt (supplemented the same way), then sitemap.xml
     (including the ones listed in robots.txt); with no index that covers the path, it follows the
     page links, only inside the same path prefix, up to --depth;
   * static Markdown when the site offers it (a .md URL, `Accept: text/markdown`, or the `.md` suffix
@@ -838,6 +839,35 @@ def _sitemap_urls(b, sources):
     return urls
 
 
+def _page_key(u):
+    """_key() that also treats /x/index.md as /x/, so llms.txt and sitemap URLs match."""
+    host, path, query = _key(u)
+    if path.endswith("/index"):
+        path = path[:-6] or "/"
+    return (host, path, query)
+
+
+def _sitemap_extra(pairs, inside, scope):
+    """[(url, lastmod)] in-scope sitemap entries whose page is not already in inside, once each."""
+    seen = {_page_key(u) for u in inside}
+    extra = []
+    for u, m in pairs:
+        k = _page_key(u)
+        if k in seen or not _is_page(u) or not _in_scope(u, scope):
+            continue
+        seen.add(k)
+        extra.append((u, m))
+    return extra
+
+
+def _sitemap_pairs(b, origin, prefix, dirs):
+    # every parent directory too: a site under a base path (playwright.dev/python/) keeps its sitemap at
+    # <base>/sitemap.xml, which neither the origin root nor the prefix finds
+    sources = b.sitemaps_from_robots(origin) + [origin + "/sitemap.xml"]
+    sources += [origin + d + "sitemap.xml" for d in _ancestors(prefix) + dirs if d != "/"]
+    return _sitemap_urls(b, sources)
+
+
 def discover(b, seed, prefix, log):
     """(urls, meta) when an index covers the prefix; ([], meta) when crawling is needed."""
     p = urllib.parse.urlsplit(seed)
@@ -860,13 +890,15 @@ def discover(b, seed, prefix, log):
             meta["index_text"] = t
             if inside:
                 meta["index"] = urllib.parse.urlsplit(u).path
+                pairs = _sitemap_pairs(b, origin, prefix, dirs)
+                extra = _sitemap_extra(pairs, inside, scope)
+                if extra:
+                    log.append("sitemap adds %d pages not in %s" % (len(extra), name))
+                    meta["sitemap_lastmod"] = {_key(x): m for x, m in extra if m}
+                    return inside + [x for x, _ in extra], meta
                 return inside, meta
             break                          # an llms.txt that does not cover the prefix: skip llms-full
-    # every parent directory too: a site under a base path (playwright.dev/python/) keeps its sitemap at
-    # <base>/sitemap.xml, which neither the origin root nor the prefix finds
-    sources = b.sitemaps_from_robots(origin) + [origin + "/sitemap.xml"]
-    sources += [origin + d + "sitemap.xml" for d in _ancestors(prefix) + dirs if d != "/"]
-    pairs = _sitemap_urls(b, sources)
+    pairs = _sitemap_pairs(b, origin, prefix, dirs)
     inside = [(u, m) for u, m in pairs if _is_page(u) and _in_scope(u, scope)]
     log.append("sitemap (%d URLs, %d under prefix)" % (len(pairs), len(inside)))
     if inside and {_key(u) for u, _ in inside} <= {_key(seed)}:

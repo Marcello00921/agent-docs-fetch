@@ -69,7 +69,14 @@ CHAIN = {"/d/": ("Root D", "root text</p><div><span>Author</span><span>Jane Doe<
          # a site under a base path (playwright.dev/python/): the sitemap lives at /k/sitemap.xml,
          # neither at the origin root nor at the /k/docs/ prefix
          "/k/docs/a": ("K a", "base-path page a", ""),
-         "/k/docs/b": ("K b", "base-path page b", "")}
+         "/k/docs/b": ("K b", "base-path page b", ""),
+         "/ls/": ("LS root", "ls root text", ""),
+         "/ls/one": ("LS one", "ls one text", ""),
+         "/ls/guide/": ("LS guide", "ls guide text", ""),
+         "/ls/extra/": ("LS extra", "ls extra text", ""),
+         "/le/": ("LE root", "le root text", ""),
+         "/le/a": ("LE a", "le a text", ""),
+         "/le/b/": ("LE b", "le b text", "")}
 
 
 class H(BaseHTTPRequestHandler):
@@ -133,6 +140,26 @@ class H(BaseHTTPRequestHandler):
         }
         if path in js_pages:
             return self.send(200, "<html>" + js_pages[path] + "</html>")
+        if path == "/ls/llms.txt":
+            return self.send(200, "# LS\n\n- [One](%s/ls/one)\n- [Guide](%s/ls/guide/)\n" % (base, base),
+                             "text/plain; charset=utf-8")
+        if path == "/ls/sitemap.xml":
+            return self.send(200, "<?xml version=\"1.0\"?><urlset>"
+                             "<url><loc>%s/ls/one</loc></url>"
+                             "<url><loc>%s/ls/guide/index.md</loc></url>"
+                             "<url><loc>%s/ls/extra/</loc><lastmod>2026-12-30</lastmod></url>"
+                             "<url><loc>%s/ls/extra/</loc></url>"
+                             "<url><loc>%s/outside/ignored</loc></url>"
+                             "<url><loc>%s/ls/logo.png</loc></url></urlset>"
+                             % (base, base, base, base, base, base), "application/xml")
+        if path == "/le/llms.txt":
+            return self.send(200, "# LE\n\n- [A](%s/le/a)\n- [B](%s/le/b/)\n" % (base, base),
+                             "text/plain; charset=utf-8")
+        if path == "/le/sitemap.xml":
+            return self.send(200, "<?xml version=\"1.0\"?><urlset>"
+                             "<url><loc>%s/le/a</loc></url>"
+                             "<url><loc>%s/le/b/index.md</loc></url></urlset>" % (base, base),
+                             "application/xml")
         if path.startswith("/c/"):           # charset only in <meta>, body is iso-8859-1 bytes
             meta = {"meta": '<meta charset="iso-8859-1">',
                     "http-equiv": '<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">',
@@ -514,6 +541,46 @@ class DocsFetchTest(unittest.TestCase):
         self.assertEqual((rc, oks), (0, ["/k/docs/a", "/k/docs/b"]))
         self.assertEqual(STATE["hits"]["/k/blog/x"], 0)
         self.assertTrue(any(x.strip().startswith("discovery: sitemap") for x in lines), lines)
+
+    def test_llms_txt_supplements_from_sitemap(self):
+        """Pages only in sitemap.xml are reported and downloaded once, within scope and --max-pages."""
+        rc, lines, idx, _, _ = self.run_main("ls", ["--url", self.base + "/ls/"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(list(idx), ["/ls/", "/ls/one", "/ls/guide/", "/ls/extra/"])
+        self.assertTrue(all(i["status"] == "ok" for i in idx.values()))
+        self.assertEqual((idx["/ls/extra/"]["date"], idx["/ls/extra/"].get("date_from")),
+                         ("2026-12-30", "sitemap"))
+        self.assertEqual([x for x in lines if "sitemap adds" in x],
+                         ["  discovery: sitemap adds 1 pages not in llms.txt"])
+        self.assertRegex(lines[-1], r"^4 pages, 0 failed")
+        self.assertEqual(STATE["hits"]["/ls/guide/index.md"], 0)
+        self.assertEqual(STATE["hits"]["/outside/ignored"], 0)
+        self.assertEqual(STATE["hits"]["/ls/logo.png"], 0)
+
+        # --max-pages caps the combined list: llms.txt pages come first, extras after them.
+        rc, lines, idx, _, _ = self.run_main("ls_cap", ["--url", self.base + "/ls/", "--max-pages", "3"])
+        self.assertEqual((rc, list(idx)), (0, ["/ls/", "/ls/one", "/ls/guide/"]))
+        self.assertEqual(STATE["hits"]["/ls/extra/"], 0)
+        self.assertTrue(any(x.strip() == "discovery: --max-pages 3: 1 of 4 pages left out" for x in lines), lines)
+
+    def test_llms_txt_equal_to_sitemap_prints_nothing_extra(self):
+        """When llms.txt and the sitemap cover the same pages (even /b/ vs /b/index.md), no extra line."""
+        rc, lines, idx, _, _ = self.run_main("le", ["--url", self.base + "/le/"])
+        self.assertEqual((rc, list(idx)), (0, ["/le/", "/le/a", "/le/b/"]))
+        self.assertEqual([x for x in lines if x.startswith("  discovery: ")],
+                         ["  discovery: /le/llms.txt (2 URLs, 2 under prefix /le/)"])
+
+    def test_negative_control_without_sitemap_supplement(self):
+        real_extra = df._sitemap_extra
+        df._sitemap_extra = lambda pairs, inside, scope: []
+        try:
+            rc, lines, idx, _, _ = self.run_main("ls_nc", ["--url", self.base + "/ls/"])
+        finally:
+            df._sitemap_extra = real_extra
+        self.assertEqual(rc, 0)
+        self.assertNotIn("/ls/extra/", idx)
+        self.assertFalse(any("sitemap adds" in x for x in lines))
+        self.assertRegex(lines[-1], r"^3 pages, 0 failed")
 
     def test_repo_mode(self):
         api0, raw0 = df.GITHUB_API, df.GITHUB_RAW

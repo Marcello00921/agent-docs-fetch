@@ -35,8 +35,8 @@ own machine, without an API key. Same three sites, 1 Jan 2027, median time of 3 
   and nothing to install besides Python.
 - **Use Crawl4AI** when the docs need JavaScript. In the run above, docs-fetch saved empty pages and exited 0.
   Empty HTML pages with an external script now count as failed; check `chars` in `index.json` for partial pages.
-- **On uv we miss pages** because we trust the site's `llms.txt`, which lists 56 pages; its sitemap lists 84. Passing
-  the sitemap's addresses with `--list` gets all 84.
+- **On uv the benchmark missed pages** (measured before sitemap supplementing): `llms.txt` lists 56 pages while the
+  site's sitemap lists 84. Discovery now also downloads in-scope sitemap pages that `llms.txt` leaves out.
 
 How it was measured, the scripts and every run: [`benchmarks/`](benchmarks/README.md).
 
@@ -204,7 +204,10 @@ window is 200 k.
 ## How it finds the pages
 
 1. **`llms.txt`** in the URL's folder or any parent folder; without it, **`llms-full.txt`**.
-   Only links under `--prefix` are kept. The default prefix is the folder of the URL.
+   Only links under `--prefix` are kept. The default prefix is the folder of the URL. When an
+   `llms.txt` (or `llms-full.txt`) is used, **`sitemap.xml`** is also checked and in-scope pages
+   listed only there are downloaded too, after one `discovery:` line with their count (`--max-pages`
+   still caps the combined list).
 2. **`sitemap.xml`**, including sitemaps listed in `robots.txt` and one level of sitemap index.
    `lastmod` becomes the page date. A sitemap that lists only the start page (Read the Docs
    does this) does not count as an index.

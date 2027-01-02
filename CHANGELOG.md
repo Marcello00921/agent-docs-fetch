@@ -10,6 +10,15 @@ All notable changes to this project are listed here. The format follows
 - README: a measured comparison with Crawl4AI on three docs sites, including the two we lose. Scripts and results in
   `benchmarks/`.
 
+### Changed
+- When `llms.txt` lists fewer pages than the sitemap, the pages that only the sitemap has are now downloaded too,
+  with one `discovery:` line that says how many. On the uv docs this goes from 56 to 84 pages. Thanks to @uniplanck
+  (#29).
+
+### Fixed
+- A page that needs JavaScript and comes out empty now counts as failed (`needs JavaScript`) instead of being saved
+  empty with exit code 0. Thanks to @Hardik-droid (#28).
+
 ## [0.1.8] - 2027-01-01
 
 ### Added
