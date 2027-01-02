@@ -12,9 +12,9 @@ metadata:
 Reading docs one web page per tool call is slow, and it is easy to miss a page. Download the
 section once, then search it on disk.
 
-`scripts/docs_fetch.py` is in this skill's folder. It finds pages through `llms.txt`, then
-`sitemap.xml`, then links, and prefers Markdown when the site offers it. It writes only to the
-output folder.
+`scripts/docs_fetch.py` is in this skill's folder. It finds pages through `llms.txt` (plus any
+pages listed only in `sitemap.xml`), then `sitemap.xml`, then links, and prefers Markdown when
+the site offers it. It writes only to the output folder.
 
 ## Steps
 
