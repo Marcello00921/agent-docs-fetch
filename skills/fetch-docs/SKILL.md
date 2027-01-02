@@ -43,7 +43,8 @@ output folder.
    If a `discovery:` line says `links from ...`, the site gave no index and only pages up to 2 links away
    were read. Add `--depth 3` when pages are missing.
 
-   Many pages with very few `chars` in `index.json` means the site renders its text with JavaScript.
+   A `needs JavaScript` failure, or many pages with very few `chars` in `index.json`, can mean the site renders
+   its text with JavaScript.
    This tool cannot read it: look for the docs source on GitHub and use `--repo`.
 
 4. **Search, then read.** Do not load `all.md` whole when it is large.

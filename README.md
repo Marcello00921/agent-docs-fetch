@@ -33,8 +33,8 @@ own machine, without an API key. Same three sites, 1 Jan 2027, median time of 3 
 
 - **Use docs-fetch** when the docs are plain HTML or Markdown: the same Flask text in half the time, with no browser
   and nothing to install besides Python.
-- **Use Crawl4AI** when the docs need JavaScript. docs-fetch gets nothing there and, for now, still exits 0: check
-  `chars` in `index.json`.
+- **Use Crawl4AI** when the docs need JavaScript. In the run above, docs-fetch saved empty pages and exited 0.
+  Empty HTML pages with an external script now count as failed; check `chars` in `index.json` for partial pages.
 - **On uv we miss pages** because we trust the site's `llms.txt`, which lists 56 pages; its sitemap lists 84. Passing
   the sitemap's addresses with `--list` gets all 84.
 
@@ -236,8 +236,9 @@ allows 60 requests per hour and repo mode spends 4. `GITHUB_TOKEN` or `GH_TOKEN`
 
 ## Limitations
 
-- **No JavaScript.** Docs that render their text in the browser (some single-page apps) come out
-  empty or as navigation only. Look at the `chars` column in `index.json`.
+- **No JavaScript.** Docs that render their text in the browser (some single-page apps) may come out
+  as navigation only. Empty extracted HTML with an external script is reported as `needs JavaScript`.
+  Look at the `chars` column in `index.json` for partial pages.
 - **Link crawling is shallow by design.** Without `llms.txt` or a useful sitemap it follows links
   2 hops from the start page; a deep site needs `--depth 3` or a `--list`.
 - **HTML to text is heuristic.** The first row of a table is taken as its header, and tables with

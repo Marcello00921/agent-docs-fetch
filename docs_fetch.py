@@ -626,6 +626,16 @@ def _parse(url, body, chrome=True):
     return p
 
 
+class _ExternalScriptParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.found = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and (dict(attrs).get("src") or "").strip():
+            self.found = True
+
+
 def _from_html(url, r, source):
     raw = r.text()
     metas = _metas(raw)
@@ -656,9 +666,20 @@ def _from_html(url, r, source):
     date, date_from = _html_date(raw, metas)
     if not date and r.headers.get("last-modified"):
         date, date_from = r.headers["last-modified"], "last-modified"
-    return {"url": url, "status": "ok", "http": r.status, "source": source, "title": title[:200],
-            "date": date, "date_from": date_from, "text": text, "links": _html_links(raw, url),
-            "attempts": r.attempts}
+    result = {"url": url, "status": "ok", "http": r.status, "source": source, "title": title[:200],
+              "date": date, "date_from": date_from, "text": text, "links": _html_links(raw, url),
+              "attempts": r.attempts}
+    if not text.strip():                   # scripts in <head> may be outside the extracted body
+        parser = _ExternalScriptParser()
+        try:
+            parser.feed(raw)
+            parser.close()
+        except Exception:                  # keep the same tolerance for broken HTML as _parse()
+            pass
+        if parser.found:
+            result.update(status="failed", error="needs JavaScript")
+            del result["text"]
+    return result
 
 
 def _md_links(t, base):
