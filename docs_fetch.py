@@ -847,13 +847,29 @@ def _page_key(u):
     return (host, path, query)
 
 
+def _md_pair_keys(urls):
+    """Keys of .md addresses, so an .html twin of a listed .md page is skipped."""
+    keys = set()
+    for u in urls:
+        p = urllib.parse.urlsplit(u)
+        if p.path.endswith(".md"):
+            keys.add((p.netloc.lower(), p.path[:-3], p.query))
+    return keys
+
+
+def _is_md_twin(u, md_keys):
+    p = urllib.parse.urlsplit(u)
+    return p.path.endswith(".html") and (p.netloc.lower(), p.path[:-5], p.query) in md_keys
+
+
 def _sitemap_extra(pairs, inside, scope):
     """[(url, lastmod)] in-scope sitemap entries whose page is not already in inside, once each."""
     seen = {_page_key(u) for u in inside}
+    md_keys = _md_pair_keys(inside)
     extra = []
     for u, m in pairs:
         k = _page_key(u)
-        if k in seen or not _is_page(u) or not _in_scope(u, scope):
+        if _is_md_twin(u, md_keys) or k in seen or not _is_page(u) or not _in_scope(u, scope):
             continue
         seen.add(k)
         extra.append((u, m))
@@ -1003,8 +1019,12 @@ def fetch_repo(b, owner, name, n_commits, n_issues, log):
 
 def _cap_seeds(u, urls, max_pages, log):
     """Return [u] + urls deduplicated in order, capped at max_pages."""
+    candidates = [u] + urls
+    md_keys = _md_pair_keys(candidates)
     seeds, seen = [], set()
-    for x in [u] + urls:
+    for x in candidates:
+        if _is_md_twin(x, md_keys):
+            continue
         k = _key(x)
         if k not in seen:
             seen.add(k)
