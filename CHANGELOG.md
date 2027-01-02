@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.9] - 2027-01-02
+
 ### Added
 - README: a measured comparison with Crawl4AI on three docs sites, including the two we lose. Scripts and results in
   `benchmarks/`.
@@ -13,11 +15,18 @@ All notable changes to this project are listed here. The format follows
 ### Changed
 - When `llms.txt` lists fewer pages than the sitemap, the pages that only the sitemap has are now downloaded too,
   with one `discovery:` line that says how many. On the uv docs this goes from 56 to 84 pages. Thanks to @uniplanck
-  (#29).
+  (#29). A page listed as `.md` in `llms.txt` and as `.html` in the sitemap is downloaded once. Thanks to @Valoux-sec (#36).
+- When the start page redirects outside its own folder or domain, the run follows the new address and prints it. The
+  Pydantic docs go from 1 page to 11. Thanks to @stoic312 (#38).
 
 ### Fixed
 - A page that needs JavaScript and comes out empty now counts as failed (`needs JavaScript`) instead of being saved
   empty with exit code 0. Thanks to @Hardik-droid (#28).
+- A code sample with `<article>` inside an attribute, such as a copy button, no longer makes the page come out empty.
+  Thanks to @TPOALOS (#40).
+- Links inside code samples and comments are no longer followed. On the Astro guides, 77 failed pages become 0.
+  Thanks to @stoic312 (#37).
+- Pages that only say "Redirecting" are replaced by the page they point to. Thanks to @AmiyaRabbit123 (#39).
 
 ## [0.1.8] - 2027-01-01
 
