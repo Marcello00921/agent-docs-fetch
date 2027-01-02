@@ -745,7 +745,18 @@ class _BaseHrefParser(HTMLParser):
             self.href = dict(attrs).get("href")
 
 
-_HREF = re.compile(r"<a\b[^>]*?\bhref\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'<>`]+))", re.I)
+class _AnchorHrefParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            for name, value in attrs:
+                if name == "href":
+                    if value:
+                        self.hrefs.append(value)
+                    break
 
 
 def _html_base(raw, base):
@@ -761,15 +772,24 @@ def _html_base(raw, base):
 
 
 def _html_links(raw, base):
-    """Links of every <a href>. Minified HTML5 (Docusaurus, e.g. playwright.dev) writes `href=/docs/x`
-    with no quotes; a quotes-only pattern found no link there and the crawl stopped at the first page."""
-    return _resolve([q or s or u for q, s, u in _HREF.findall(raw)], _html_base(raw, base))
+    """Links from actual anchors, including unquoted HTML5 href attributes."""
+    parser = _AnchorHrefParser()
+    try:
+        parser.feed(raw)
+        parser.close()
+    except Exception:                      # tolerate broken HTML, retaining links already parsed
+        pass
+    # HTMLParser already decodes character references in attribute values.
+    return _resolve(parser.hrefs, _html_base(raw, base), unescape=False)
 
 
-def _resolve(hrefs, base):
+def _resolve(hrefs, base, *, unescape=True):
     out = []
     for h in hrefs:
-        h = htmllib.unescape(h.strip()).rstrip(".,;:")
+        h = h.strip()
+        if unescape:
+            h = htmllib.unescape(h)
+        h = h.rstrip(".,;:")
         if not h or h.startswith(("#", "javascript:", "mailto:", "tel:", "data:")):
             continue
         j = _join(base, h)
