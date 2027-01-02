@@ -377,6 +377,10 @@ def _from_markdown(url, r, source):
             "date": date, "date_from": date_from, "text": t, "links": _md_links(t, url), "attempts": r.attempts}
 
 
+class _CodeBlock(str):
+    """A complete preformatted block, kept out of prose whitespace cleanup."""
+
+
 class _Text(HTMLParser):
     """Headings, lists, pre, data tables as Markdown tables, images by alt, links."""
     SKIP = {"script", "style", "svg", "nav", "footer", "noscript", "template", "iframe"}
@@ -518,7 +522,8 @@ class _Text(HTMLParser):
                 self.out.append("\n- ")
         elif t == "pre":
             self.bullet = None
-            self.out.append("\n```\n")
+            if not self.pre:
+                self.pre_start = len(self.out)
             self.pre += 1
         elif t in ("td", "th"):
             self.bullet = None
@@ -556,8 +561,14 @@ class _Text(HTMLParser):
         if t in ("ol", "ul") and self.lists and self.lists[-1][0] == t:
             self.lists.pop()
         if t == "pre":
-            self.out.append("\n```\n")
-            self.pre = max(0, self.pre - 1)
+            if self.pre:
+                self.pre -= 1
+                if not self.pre:
+                    sample = "".join(self.out[self.pre_start:])
+                    longest = max((len(run) for run in re.findall(r"^[ \t]*(`+)", sample, re.M)), default=0)
+                    fence = "`" * max(3, longest + 1)
+                    block = fence + "\n" + sample + ("" if sample.endswith("\n") else "\n") + fence
+                    self.out[self.pre_start:] = [_CodeBlock(block)]
         elif re.fullmatch(r"h[1-6]", t) or t in ("p", "li", "tr"):
             if t == "li":
                 self._drop_bullet()
@@ -696,14 +707,18 @@ def _from_html(url, r, source):
     p = _parse(base, body)
     if p.cut:                              # a chrome element was never closed: it would eat the page
         p = _parse(base, body, chrome=False)
-    lines, code = [], False
-    for line in "".join(p.out).split("\n"):
-        if line.strip().startswith("```"):
-            code = not code
-            lines.append("```")
-        else:                              # inside a code block the indentation stays
-            lines.append(line.rstrip() if code else re.sub(r"[ \t]+", " ", line).strip())
-    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
+    parts, prose = [], []
+    for chunk in p.out:
+        if isinstance(chunk, _CodeBlock):
+            parts.extend(("".join(prose) + "\n", chunk))
+            prose = ["\n"]
+        else:
+            prose.append(chunk)
+    parts.append("".join(prose))
+    for i in range(0, len(parts), 2):
+        lines = (re.sub(r"[ \t]+", " ", line).strip() for line in parts[i].split("\n"))
+        parts[i] = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+    text = "".join(parts).strip() + "\n"
     title = ""
     m = re.search(r"<h1\b[^>]*>(.*?)</h1>", body, re.S | re.I)
     if m:

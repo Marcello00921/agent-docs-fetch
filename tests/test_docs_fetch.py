@@ -903,6 +903,14 @@ class ListTest(unittest.TestCase):
         self.assertEqual([x for x in t.split("\n") if x],
                          ["4. Outer", "- Bullet", "8. Nested", "9. Again", "5. Next outer", "- After"])
 
+    def test_pre_preserves_inner_fences_and_spaces(self):
+        for marker in ("```", "````"):
+            sample = f"  {marker}python\n    print(1)  \n\n\n  {marker}"
+            html = f"<body><pre>{sample}</pre><p>After   sample</p></body>"
+            text = self.text(html.encode())
+            outer = marker + "`"
+            self.assertEqual(text.strip(), f"{outer}\n{sample}\n{outer}\n\nAfter sample")
+
     def test_code_link_and_image_items_keep_their_content(self):
         t = self.text(b'<body><ul><li><p><a href="/a">Link</a></p></li><li><p><img alt="Pic" src="p.png"></p></li>'
                       b"<li><pre>-\n  x = 1</pre></li></ul><p>After</p></body>")
