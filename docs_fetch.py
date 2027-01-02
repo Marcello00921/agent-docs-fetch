@@ -757,7 +757,31 @@ def _from_html(url, r, source):
 
 
 def _md_links(t, base):
-    found = re.findall(r"\]\(\s*<?([^)\s>]+)", t)
+    found = []
+    for m in re.finditer(r"\]\(\s*(<?)", t):
+        i = m.end()
+        if m.group(1):  # [a](</b.txt>) or [a](<https://...>)
+            end = t.find(">", i)
+            if end != -1:
+                found.append(t[i:end])
+            continue
+        depth = 0
+        start = i
+        while i < len(t):
+            ch = t[i]
+            if ch.isspace():
+                break
+            if ch == "(":
+                if depth >= 1:  # one level of balanced parentheses in the address
+                    break
+                depth += 1
+            elif ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+            i += 1
+        if i > start:
+            found.append(t[start:i])
     found += re.findall(r"<(https?://[^>\s]+)>", t)
     found += re.findall(r"(?<![(<\"'=])\bhttps?://(?:\[[0-9A-Fa-f:.]+\][^\s)<>\]\"'`]*|[^\s)<>\]\"'`]+)", t)
     return _resolve(found, base)
