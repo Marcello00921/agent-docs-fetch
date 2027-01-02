@@ -212,7 +212,8 @@ window is 200 k.
    `lastmod` becomes the page date. A sitemap that lists only the start page (Read the Docs
    does this) does not count as an index.
 3. With no index that covers the prefix, it **follows links** inside the same path prefix, up to
-   `--depth` hops (default 2).
+   `--depth` hops (default 2). With an index, default `--depth` is 0; unindexed in-scope links are
+   counted in the discovery log and passing `--depth 1` (or higher) downloads them too.
 
 For each page it takes **Markdown when the site offers it**: a `.md` URL, `Accept: text/markdown`,
 or the `.md` suffix many doc hosts serve. After 3 misses on a host it stops trying `.md`.
