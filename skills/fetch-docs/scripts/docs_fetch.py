@@ -65,6 +65,7 @@ ROBOTS_AGENT = "docs_fetch"             # only the "*" rules apply to us
 CHARS_PER_TOKEN = 4                     # rough for English prose; code and non-English text use more tokens
 PART_HEAD_ROOM = 250                    # chars kept free for the "<!-- part i/N ... -->" line
 MIN_SPLIT_TOKENS = 200
+MAX_REFRESH_HOPS = 5
 ACCEPT_PAGE = "text/markdown, text/plain;q=0.9, text/html;q=0.8, */*;q=0.5"
 ACCEPT_BROWSER = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
 GITHUB_API = "https://api.github.com"
@@ -627,14 +628,29 @@ def _parse(url, body, chrome=True):
     return p
 
 
-class _ExternalScriptParser(HTMLParser):
+class _PageHints(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.found = False
+        self.external_script = False
+        self.refresh = ""
 
     def handle_starttag(self, tag, attrs):
         if tag == "script" and (dict(attrs).get("src") or "").strip():
-            self.found = True
+            self.external_script = True
+        if tag == "meta" and not self.refresh:
+            a = dict(attrs)
+            if (a.get("http-equiv") or "").strip().lower() == "refresh":
+                m = re.fullmatch(r"\s*0+(?:\.0+)?\s*;\s*url\s*=\s*(.+)", a.get("content") or "", re.I)
+                if m:
+                    self.refresh = m.group(1).strip().strip("\"'")
+
+
+def _redirect_notice(text, target):
+    # Length alone would discard short documentation. Only accept an empty body or a redirect notice.
+    notice = re.sub(r"<https?://[^>]+>", "", text).replace(target, "")
+    notice = re.sub(r"[\s#.:!\u2026]+", " ", notice).strip()
+    return re.fullmatch(r"(?:(?:redirect(?:ing)?|(?:this page has )?moved)(?: to)?\s*)*"
+                        r"(?:click here(?: if you are not (?:automatically )?redirected)?)?", notice, re.I)
 
 
 def _from_html(url, r, source):
@@ -670,14 +686,21 @@ def _from_html(url, r, source):
     result = {"url": url, "status": "ok", "http": r.status, "source": source, "title": title[:200],
               "date": date, "date_from": date_from, "text": text, "links": _html_links(raw, url),
               "attempts": r.attempts}
-    if not text.strip():                   # scripts in <head> may be outside the extracted body
-        parser = _ExternalScriptParser()
+    # The refresh or script can be in <head>, outside the extracted body.
+    if not text.strip() or (len(text) <= 512 and "refresh" in raw.lower()):
+        parser = _PageHints()
         try:
             parser.feed(raw)
             parser.close()
         except Exception:                  # keep the same tolerance for broken HTML as _parse()
             pass
-        if parser.found:
+        if parser.refresh:
+            targets = _resolve([parser.refresh], _html_base(raw, r.url))
+            if targets and _redirect_notice(text, targets[0]):
+                result.update(status="redirect", links=targets)
+                del result["text"]
+                return result
+        if not text.strip() and parser.external_script:
             result.update(status="failed", error="needs JavaScript")
             del result["text"]
     return result
@@ -1016,12 +1039,35 @@ def _cap_seeds(u, urls, max_pages, log):
 
 
 # ───────────────────────── orchestrate, write, summarize ─────────────────────────
+def _fetch_level(b, level, scopes, seen):
+    """Resolve stubs before scheduling deeper links, even at depth zero."""
+    results = []
+    for hop in range(MAX_REFRESH_HOPS + 1):
+        b.prepare_robots(level)
+        batch = b.pool_map(b.safe_page, level)
+        results.extend(batch)
+        if hop == MAX_REFRESH_HOPS:
+            break
+        level = []
+        for res in batch:
+            if res["status"] != "redirect":
+                continue
+            link = res["links"][0]
+            k = _key(link)
+            if k not in seen and _is_page(link) and _in_scope(link, scopes):
+                seen.add(k)
+                level.append(link)
+        if not level:
+            break
+    return results
+
+
 def crawl(b, seeds, scopes, depth, max_pages, lastmod):
     seen = {_key(u) for u in seeds}
+    remaining = max_pages - len(seen)       # a redirect target uses the stub's slot
     level, everything = list(dict.fromkeys(seeds)), []
     for d in range(depth + 1):
-        b.prepare_robots(level)
-        results = b.pool_map(b.safe_page, level)
+        results = _fetch_level(b, level, scopes, seen)
         nxt = []
         for res in results:
             res["depth"] = d
@@ -1029,13 +1075,14 @@ def crawl(b, seeds, scopes, depth, max_pages, lastmod):
             if res.get("status") == "ok" and not res.get("date") and lastmod.get(k):
                 res["date"], res["date_from"] = lastmod[k], "sitemap"
             everything.append(res)
-            if d < depth:
+            if d < depth and res["status"] != "redirect":
                 for link in res.get("links", []):
                     k = _key(link)
                     if k in seen or not _is_page(link) or not _in_scope(link, scopes):
                         continue
-                    if len(seen) >= max_pages:
+                    if remaining <= 0:
                         break
+                    remaining -= 1
                     seen.add(k)
                     nxt.append(link)
         level = nxt
