@@ -1305,7 +1305,7 @@ def main(argv=None, fetcher_class=Fetcher):
                     help="also write parts/all-001.md ... of at most ~N tokens each (chars/%d), for agents "
                          "or chat uploads with a context limit" % CHARS_PER_TOKEN)
     ap.add_argument("--prefix", help="path that limits index and crawl (default: the folder of the URL)")
-    ap.add_argument("--depth", type=int, help="link hops when there is no index (default: --url 2, --list 0)")
+    ap.add_argument("--depth", type=int, help="link hops to follow from discovered pages (default: 0 with an index, 2 without, 0 with --list)")
     ap.add_argument("--connections", type=int, default=8)
     ap.add_argument("--retries", type=int, default=4, help="per URL, on 429/5xx/network error")
     ap.add_argument("--backoff", type=float, default=1.0, help="base retry wait, doubles each attempt (s)")
@@ -1403,7 +1403,35 @@ def main(argv=None, fetcher_class=Fetcher):
         urls, meta = discover(b, u, prefix, log)
         if urls:
             seeds = _cap_seeds(u, urls, a.max_pages, log)
-            results = crawl(b, seeds, [(domain, prefix)], 0, a.max_pages, meta.get("sitemap_lastmod", {}))
+            idx_depth = 0 if a.depth is None else a.depth
+            results = crawl(b, seeds, [(domain, prefix)], idx_depth, a.max_pages, meta.get("sitemap_lastmod", {}))
+            if a.depth is None:
+                def _link_key(link):
+                    lp = urllib.parse.urlsplit(link)
+                    lpath = lp.path
+                    for ext in (".md", ".html"):
+                        if lpath.endswith(ext):
+                            lpath = lpath[:-len(ext)]
+                            break
+                    lpath = lpath.rstrip("/")
+                    if lpath.endswith("/index"):
+                        lpath = lpath[:-6]
+                    return (lp.netloc.lower(), lpath or "/", lp.query)
+
+                fetched = {_link_key(r["url"]) for r in results}
+                missing = {
+                    _link_key(link)
+                    for r in results
+                    if r.get("status") == "ok"
+                    for link in r.get("links", [])
+                    if _is_page(link) and _in_scope(link, [(domain, prefix)])
+                } - fetched
+                if missing:
+                    n = len(missing)
+                    idx_label = meta.get("index") or "index"
+                    noun = "page is" if n == 1 else "pages are"
+                    pron = "it" if n == 1 else "them"
+                    log.append("%d linked %s not in %s; --depth 1 downloads %s" % (n, noun, idx_label, pron))
         else:
             depth = 2 if a.depth is None else a.depth
             log.append("links from %s down to depth %d" % (prefix, depth))
