@@ -579,16 +579,51 @@ class _Text(HTMLParser):
         self.out.append(d if self.pre else re.sub(r"\s+", " ", d))
 
 
+class _RegionParser(HTMLParser):
+    """Locate real elements without rewriting the HTML passed to _Text."""
+    def __init__(self, raw):
+        super().__init__()
+        self.raw = raw
+        self.starts = {}
+        self.ends = {}
+        self.articles = 0
+        self.line = 1
+        self.line_start = 0
+
+    def _position(self):
+        line, column = self.getpos()
+        while self.line < line:
+            self.line_start = self.raw.index("\n", self.line_start) + 1
+            self.line += 1
+        return self.line_start + column
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "article":
+            self.articles += 1
+        if tag in ("article", "main", "body") and tag not in self.starts:
+            self.starts[tag] = self._position()
+
+    def handle_endtag(self, tag):
+        if tag in self.starts:
+            self.ends[tag] = self.raw.index(">", self._position()) + 1
+
+    def handle_startendtag(self, tag, attrs):
+        pass  # a self-closing tag cannot wrap the page content
+
+
 def _region(raw):
     """The page body: <article> if there is exactly ONE, else <main>, else <body>."""
-    if len(re.findall(r"<article\b", raw, re.I)) == 1:
-        m = re.search(r"<article\b.*</article>", raw, re.S | re.I)
-        if m:
-            return m.group(0)
-    for tag in ("main", "body"):
-        m = re.search(r"<%s\b.*</%s>" % (tag, tag), raw, re.S | re.I)
-        if m:
-            return m.group(0)
+    parser = _RegionParser(raw)
+    try:
+        parser.feed(raw)
+        parser.close()
+    except Exception:                      # let _parse recover the text of malformed pages
+        return raw
+    for tag in ("article", "main", "body"):
+        if tag == "article" and parser.articles != 1:
+            continue
+        if tag in parser.ends:
+            return raw[parser.starts[tag]:parser.ends[tag]]
     return raw
 
 
